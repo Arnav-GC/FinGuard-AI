@@ -16,19 +16,19 @@ export default function ClaimMatePage() {
   // New Claim Modal
   const [showClaimModal, setShowClaimModal] = useState(false);
   const [selectedPolicyId, setSelectedPolicyId] = useState('');
-  const [hospitalName, setHospitalName] = useState('Apollo Hospitals, Mumbai');
-  const [claimAmount, setClaimAmount] = useState('45000');
-  const [incidentType, setIncidentType] = useState('Inpatient Hospitalization');
-  const [description, setDescription] = useState('Emergency medical procedure');
+  const [hospitalName, setHospitalName] = useState('');
+  const [claimAmount, setClaimAmount] = useState('');
+  const [incidentType, setIncidentType] = useState('');
+  const [description, setDescription] = useState('');
 
   // New Policy Modal
   const [showPolicyModal, setShowPolicyModal] = useState(false);
-  const [policyNumber, setPolicyNumber] = useState('POL-2026-');
-  const [policyName, setPolicyName] = useState('Comprehensive Health Shield');
-  const [insurer, setInsurer] = useState('HDFC ERGO General Insurance');
-  const [coverageAmount, setCoverageAmount] = useState('1000000');
-  const [annualPremium, setAnnualPremium] = useState('24000');
-  const [copayPercentage, setCopayPercentage] = useState('10');
+  const [policyNumber, setPolicyNumber] = useState('');
+  const [policyName, setPolicyName] = useState('');
+  const [insurer, setInsurer] = useState('');
+  const [coverageAmount, setCoverageAmount] = useState('');
+  const [annualPremium, setAnnualPremium] = useState('');
+  const [copayPercentage, setCopayPercentage] = useState('');
 
   const loadData = async () => {
     try {
@@ -61,12 +61,16 @@ export default function ClaimMatePage() {
         policy_id: parseInt(selectedPolicyId),
         hospital_or_garage: hospitalName,
         incident_date: new Date().toISOString(),
-        claim_amount: parseFloat(claimAmount),
+        claim_amount: parseFloat(claimAmount) || 0,
         incident_type: incidentType,
         description
       });
       sound.success();
       setShowClaimModal(false);
+      setHospitalName('');
+      setClaimAmount('');
+      setIncidentType('');
+      setDescription('');
       loadData();
     } catch (err) {
       sound.error();
@@ -82,13 +86,19 @@ export default function ClaimMatePage() {
         policy_number: policyNumber,
         policy_name: policyName,
         insurer,
-        coverage_amount: parseFloat(coverageAmount),
-        annual_premium: parseFloat(annualPremium),
+        coverage_amount: parseFloat(coverageAmount) || 0,
+        annual_premium: parseFloat(annualPremium) || 0,
         copay_percentage: parseFloat(copayPercentage) || 0.0,
         category: 'Health'
       });
       sound.success();
       setShowPolicyModal(false);
+      setPolicyNumber('');
+      setPolicyName('');
+      setInsurer('');
+      setCoverageAmount('');
+      setAnnualPremium('');
+      setCopayPercentage('');
       loadData();
     } catch (err) {
       sound.error();
@@ -273,7 +283,7 @@ export default function ClaimMatePage() {
                     required
                     value={policyNumber}
                     onChange={(e) => setPolicyNumber(e.target.value)}
-                    placeholder="POL-HDFC-992819"
+                    placeholder="e.g. POL-HDFC-992819"
                     className="w-full px-3 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#EAE3D2] text-[#111827] font-mono font-medium"
                   />
                 </div>
@@ -284,6 +294,7 @@ export default function ClaimMatePage() {
                     required
                     value={policyName}
                     onChange={(e) => setPolicyName(e.target.value)}
+                    placeholder="e.g. Comprehensive Health Shield"
                     className="w-full px-3 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#EAE3D2] text-[#111827] font-medium"
                   />
                 </div>
@@ -297,6 +308,7 @@ export default function ClaimMatePage() {
                     required
                     value={insurer}
                     onChange={(e) => setInsurer(e.target.value)}
+                    placeholder="e.g. HDFC ERGO General Insurance"
                     className="w-full px-3 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#EAE3D2] text-[#111827] font-medium"
                   />
                 </div>
@@ -307,6 +319,7 @@ export default function ClaimMatePage() {
                     required
                     value={coverageAmount}
                     onChange={(e) => setCoverageAmount(e.target.value)}
+                    placeholder="e.g. 1000000"
                     className="w-full px-3 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#EAE3D2] text-[#111827] font-mono font-medium"
                   />
                 </div>
@@ -320,6 +333,7 @@ export default function ClaimMatePage() {
                     required
                     value={annualPremium}
                     onChange={(e) => setAnnualPremium(e.target.value)}
+                    placeholder="e.g. 24000"
                     className="w-full px-3 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#EAE3D2] text-[#111827] font-mono font-medium"
                   />
                 </div>
@@ -329,6 +343,7 @@ export default function ClaimMatePage() {
                     type="number"
                     value={copayPercentage}
                     onChange={(e) => setCopayPercentage(e.target.value)}
+                    placeholder="e.g. 10"
                     className="w-full px-3 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#EAE3D2] text-[#111827] font-mono font-medium"
                   />
                 </div>
@@ -381,6 +396,7 @@ export default function ClaimMatePage() {
                     required
                     value={hospitalName}
                     onChange={(e) => setHospitalName(e.target.value)}
+                    placeholder="e.g. Apollo Hospitals, Mumbai"
                     className="w-full px-3 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#EAE3D2] text-[#111827] font-medium"
                   />
                 </div>
@@ -391,6 +407,7 @@ export default function ClaimMatePage() {
                     required
                     value={claimAmount}
                     onChange={(e) => setClaimAmount(e.target.value)}
+                    placeholder="e.g. 45000"
                     className="w-full px-3 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#EAE3D2] text-[#111827] font-mono font-medium"
                   />
                 </div>
@@ -414,6 +431,7 @@ export default function ClaimMatePage() {
                   rows={3}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
+                  placeholder="e.g. Emergency procedure details, discharge summary notes..."
                   className="w-full px-3 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#EAE3D2] text-[#111827] font-medium"
                 />
               </div>

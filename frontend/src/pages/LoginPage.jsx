@@ -108,7 +108,7 @@ export default function LoginPage({ onLoginSuccess, onBackToLanding }) {
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Arnav Sharma"
+                  placeholder="e.g. Full Name"
                   className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#EAE3D2] text-[#111827] focus:outline-none focus:border-emerald-500 font-medium"
                 />
               </div>

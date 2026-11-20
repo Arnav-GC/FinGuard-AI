@@ -18,12 +18,12 @@ export default function LoanLensPage() {
 
   // New Application Modal
   const [showCreateModal, setShowCreateModal] = useState(false);
-  const [applicantName, setApplicantName] = useState(user?.full_name || 'Arnav Sharma');
+  const [applicantName, setApplicantName] = useState(user?.full_name || '');
   const [loanType, setLoanType] = useState('Personal Loan');
-  const [requestedAmount, setRequestedAmount] = useState('500000');
-  const [tenureMonths, setTenureMonths] = useState('36');
-  const [monthlyIncome, setMonthlyIncome] = useState('125000');
-  const [existingEmis, setExistingEmis] = useState('15000');
+  const [requestedAmount, setRequestedAmount] = useState('');
+  const [tenureMonths, setTenureMonths] = useState('');
+  const [monthlyIncome, setMonthlyIncome] = useState('');
+  const [existingEmis, setExistingEmis] = useState('');
 
   // File Upload
   const [uploadType, setUploadType] = useState('salary_slip');
@@ -55,13 +55,18 @@ export default function LoanLensPage() {
       const created = await api.createLoanApplication({
         applicant_name: applicantName,
         loan_type: loanType,
-        requested_amount: parseFloat(requestedAmount),
-        tenure_months: parseInt(tenureMonths),
-        declared_monthly_income: parseFloat(monthlyIncome),
-        current_existing_emis: parseFloat(existingEmis)
+        requested_amount: parseFloat(requestedAmount) || 0,
+        tenure_months: parseInt(tenureMonths) || 12,
+        declared_monthly_income: parseFloat(monthlyIncome) || 0,
+        current_existing_emis: parseFloat(existingEmis) || 0
       });
       sound.success();
       setShowCreateModal(false);
+      setApplicantName(user?.full_name || '');
+      setRequestedAmount('');
+      setTenureMonths('');
+      setMonthlyIncome('');
+      setExistingEmis('');
       await loadLoans();
       setSelectedLoan(created);
     } catch (err) {
@@ -393,6 +398,7 @@ export default function LoanLensPage() {
                     required
                     value={applicantName}
                     onChange={(e) => setApplicantName(e.target.value)}
+                    placeholder="Enter applicant full name"
                     className="w-full px-3 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#EAE3D2] text-[#111827] font-medium"
                   />
                 </div>
@@ -420,6 +426,7 @@ export default function LoanLensPage() {
                     required
                     value={requestedAmount}
                     onChange={(e) => setRequestedAmount(e.target.value)}
+                    placeholder="e.g. 500000"
                     className="w-full px-3 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#EAE3D2] text-[#111827] font-mono font-medium"
                   />
                 </div>
@@ -430,6 +437,7 @@ export default function LoanLensPage() {
                     required
                     value={tenureMonths}
                     onChange={(e) => setTenureMonths(e.target.value)}
+                    placeholder="e.g. 36"
                     className="w-full px-3 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#EAE3D2] text-[#111827] font-mono font-medium"
                   />
                 </div>
@@ -443,6 +451,7 @@ export default function LoanLensPage() {
                     required
                     value={monthlyIncome}
                     onChange={(e) => setMonthlyIncome(e.target.value)}
+                    placeholder="e.g. 125000"
                     className="w-full px-3 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#EAE3D2] text-[#111827] font-mono font-medium"
                   />
                 </div>
@@ -452,6 +461,7 @@ export default function LoanLensPage() {
                     type="number"
                     value={existingEmis}
                     onChange={(e) => setExistingEmis(e.target.value)}
+                    placeholder="e.g. 15000"
                     className="w-full px-3 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#EAE3D2] text-[#111827] font-mono font-medium"
                   />
                 </div>

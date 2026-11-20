@@ -34,7 +34,7 @@ export default function FinPilotPage() {
   const [showGoalModal, setShowGoalModal] = useState(false);
   const [goalTitle, setGoalTitle] = useState('');
   const [goalTarget, setGoalTarget] = useState('');
-  const [goalCurrent, setGoalCurrent] = useState('0');
+  const [goalCurrent, setGoalCurrent] = useState('');
 
   const loadData = async () => {
     try {
@@ -117,7 +117,7 @@ export default function FinPilotPage() {
       setShowGoalModal(false);
       setGoalTitle('');
       setGoalTarget('');
-      setGoalCurrent('0');
+      setGoalCurrent('');
       await loadData();
     } catch (err) {
       sound.error();

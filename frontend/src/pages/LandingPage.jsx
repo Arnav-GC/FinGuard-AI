@@ -191,14 +191,6 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
           {/* Left Column: Hero Headline, Organic Circle Doodle, Input Capsule, Squiggle */}
           <div className="lg:col-span-6 space-y-8">
             <div className="space-y-4">
-              {/* Authenticated User Status Pill */}
-              {user && (
-                <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-semibold">
-                  <UserCheck className="w-3.5 h-3.5 text-emerald-700" />
-                  <span>Telemetry Live for <strong>{user.full_name}</strong></span>
-                </div>
-              )}
-
               <h1 className="text-5xl sm:text-6xl lg:text-[64px] font-black text-[#111827] tracking-tight leading-[1.12]">
                 Find a Better <br />
                 <span className="relative inline-block px-1">
@@ -223,7 +215,13 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
               </h1>
 
               <p className="text-sm sm:text-base text-[#4B5563] max-w-lg leading-relaxed pt-2">
-                An integrated BFSI intelligence ecosystem powered by 6 cooperating AI agents. Live personal finance auditing, real-time fraud defense, PyMuPDF loan processing, and cognitive accessibility — calculated directly from your actual inputs.
+                {user ? (
+                  <>
+                    Logged in as <strong className="text-[#111827]">{user.full_name}</strong> ({user.role}). All portfolio balances, cashflow gauges, fraud diagnostics, and loan underwriting cards shown below are computed live from your submitted entries.
+                  </>
+                ) : (
+                  'An integrated BFSI intelligence ecosystem powered by 6 cooperating AI agents. Real-time personal finance auditing, fraud defense, PyMuPDF loan processing, and cognitive accessibility — calculated directly from your actual inputs.'
+                )}
               </p>
             </div>
 
@@ -243,6 +241,24 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
                 Submit
               </button>
             </form>
+
+            {/* User Input Telemetry Counters when Logged In */}
+            {user && (
+              <div className="flex flex-wrap items-center gap-2 pt-0.5 text-xs text-[#6B7280]">
+                <span className="px-3 py-1 rounded-xl bg-white border border-[#EAE3D2] font-semibold text-[#111827] shadow-sm flex items-center space-x-1.5">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                  <span>{records.length} Financial Entries</span>
+                </span>
+                <span className="px-3 py-1 rounded-xl bg-white border border-[#EAE3D2] font-semibold text-[#111827] shadow-sm flex items-center space-x-1.5">
+                  <span className="w-2 h-2 rounded-full bg-blue-500"></span>
+                  <span>{transactions.length} Transactions</span>
+                </span>
+                <span className="px-3 py-1 rounded-xl bg-white border border-[#EAE3D2] font-semibold text-[#111827] shadow-sm flex items-center space-x-1.5">
+                  <span className="w-2 h-2 rounded-full bg-indigo-500"></span>
+                  <span>{loanApps.length} Loan Files</span>
+                </span>
+              </div>
+            )}
 
             {/* Scroll Down Badge & Organic Hand-Drawn Wavy Graph */}
             <div className="pt-4 flex items-center space-x-6">
@@ -393,10 +409,10 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
                   {/* Card Number Mask & Cardholder Name */}
                   <div className="flex items-center justify-between pt-2">
                     <span className="font-mono text-xs font-bold tracking-widest text-[#111827]">
-                      •••• &nbsp; •••• &nbsp; •••• &nbsp; {user?.id ? (1000 + user.id) : 3667}
+                      •••• &nbsp; •••• &nbsp; •••• &nbsp; {user?.id ? String(user.id).padStart(4, '0') : '••••'}
                     </span>
                     <span className="text-[10px] font-mono font-bold bg-[#111827]/10 px-2 py-0.5 rounded text-[#111827] uppercase">
-                      {user?.full_name ? user.full_name.split(' ')[0] : 'ACTIVE'}
+                      {user?.full_name ? user.full_name.split(' ')[0] : (user ? 'ACTIVE' : 'GUEST')}
                     </span>
                   </div>
                 </div>

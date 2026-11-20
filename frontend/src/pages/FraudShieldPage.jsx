@@ -21,7 +21,7 @@ export default function FraudShieldPage() {
   const [merchant, setMerchant] = useState('');
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState('Retail');
-  const [location, setLocation] = useState('Mumbai, India');
+  const [location, setLocation] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const loadData = async () => {
@@ -64,6 +64,7 @@ export default function FraudShieldPage() {
       setShowCreateModal(false);
       setMerchant('');
       setAmount('');
+      setLocation('');
       await loadData();
     } catch (err) {
       sound.error();
