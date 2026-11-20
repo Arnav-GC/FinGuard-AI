@@ -11,15 +11,15 @@ from app.routers import auth, finance, fraud, loans, insurance, agents, accessib
 # Create database tables
 Base.metadata.create_all(bind=engine)
 
-# Auto-seed if database is brand new
+# Initialize clean base accounts if database is brand new (starting at 0 records)
 try:
     with SessionLocal() as db:
         user_count = db.query(User).count()
         if user_count == 0:
-            print("[Startup] Seeding initial demonstration data...")
-            demo.seed_demo_database(db)
+            print("[Startup] Creating default accounts with zero records...")
+            demo.create_clean_users(db)
 except Exception as e:
-    print(f"[Startup] Seeder note: {e}")
+    print(f"[Startup] User initialization note: {e}")
 
 app = FastAPI(
     title=settings.PROJECT_NAME,

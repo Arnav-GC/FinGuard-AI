@@ -86,7 +86,8 @@ export const api = {
   // OmniAccess
   simplifyText: (text, grade = 'plain_english') => apiRequest('/accessibility/simplify', { method: 'POST', body: JSON.stringify({ text, target_grade: grade }) }),
 
-  // Demo
+  // Demo & Reset
+  resetToZero: () => apiRequest('/demo/reset-to-zero', { method: 'POST' }),
   seedDemoData: () => apiRequest('/demo/seed', { method: 'POST' }),
   runGuidedStep: (stepId) => apiRequest(`/demo/guided-step?step_id=${stepId}`, { method: 'POST' }),
 };

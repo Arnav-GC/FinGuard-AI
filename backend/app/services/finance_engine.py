@@ -78,12 +78,14 @@ class FinanceEngine:
 
         # Generate intelligent insights
         insights = []
-        if savings_rate >= 25.0:
+        if total_income == 0 and total_expense == 0:
+            insights.append("Welcome to FinPilot! Add your first income or expense transaction to generate live AI cash flow audits and savings projections.")
+        elif savings_rate >= 25.0:
             insights.append(f"Excellent financial discipline: Your savings rate is {savings_rate}%, well above the standard 20% benchmark.")
         elif savings_rate > 0:
             insights.append(f"Moderate savings rate of {savings_rate}%. Consider optimizing discretionary entertainment and dining to cross 20%.")
         else:
-            insights.append("Warning: Expenses exceed current recorded income. Urgent budget re-balancing required.")
+            insights.append("Caution: Current recorded expenses meet or exceed current recorded income.")
 
         # Top expense category alert
         if category_breakdown:

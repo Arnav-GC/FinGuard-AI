@@ -30,13 +30,13 @@ export default function Navbar({ activePage, setActivePage, onStartGuidedTour })
     sound.click();
     setSeeding(true);
     try {
-      await api.seedDemoData();
+      await api.resetToZero();
       sound.success();
-      alert('Demo data successfully re-seeded across all 5 modules!');
+      alert('All module records successfully cleared and reset to 0!');
       window.location.reload();
     } catch (err) {
       sound.error();
-      alert('Failed to seed demo data: ' + err.message);
+      alert('Failed to reset data: ' + err.message);
     } finally {
       setSeeding(false);
     }
@@ -89,15 +89,15 @@ export default function Navbar({ activePage, setActivePage, onStartGuidedTour })
           <span className="hidden sm:inline">Workflow Tour</span>
         </button>
 
-        {/* 1-Click Populate Sample Data */}
+        {/* 1-Click Reset to Zero */}
         <button
           onClick={handleSeedDemo}
           disabled={seeding}
           className="p-1.5 sm:px-2.5 sm:py-1.5 rounded-lg bg-[#F4EFE6] hover:bg-[#EAE3D2] text-[#111827] border border-[#EAE3D2] text-xs flex items-center space-x-1.5 transition-all font-medium"
-          title="Reset & populate realistic sample data across all modules"
+          title="Reset all database records to 0 for a clean slate"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${seeding ? 'animate-spin text-emerald-600' : ''}`} />
-          <span className="hidden md:inline">Sample Data</span>
+          <span className="hidden md:inline">Reset to 0</span>
         </button>
 
         {/* OmniAccess Quick Mic Toggle */}
