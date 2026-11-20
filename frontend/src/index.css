@@ -1,0 +1,110 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700;800&family=Lexend:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-cream-100 text-charcoal-900 font-sans antialiased selection:bg-emerald-500/20 selection:text-emerald-800;
+    min-height: 100vh;
+    background-color: #FAF7F2;
+    color: #111827;
+  }
+}
+
+/* Gradients matching SmartPay / Modern Warm Fintech */
+.credit-card-gradient {
+  background: linear-gradient(135deg, #10B981 0%, #22C55E 48%, #EAB308 100%);
+}
+
+.coral-badge-gradient {
+  background: linear-gradient(135deg, #F97316 0%, #FB923C 50%, #FBBF24 100%);
+}
+
+.cream-card {
+  background: #FFFFFF;
+  border: 1px solid #EAE3D2;
+  box-shadow: 0 10px 30px -4px rgba(18, 24, 38, 0.05), 0 2px 6px -1px rgba(18, 24, 38, 0.02);
+}
+
+.cream-card-subtle {
+  background: #FAF7F2;
+  border: 1px solid #EAE3D2;
+}
+
+.glass-pill-bar {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(234, 227, 210, 0.9);
+}
+
+/* Accessibility Modes */
+body.a11y-high-contrast {
+  --bg-contrast: #000000;
+  --fg-contrast: #FFFFFF;
+  --accent-contrast: #FFFF00;
+  background-color: #000000 !important;
+  color: #FFFFFF !important;
+}
+
+body.a11y-high-contrast * {
+  border-color: #FFFFFF !important;
+}
+
+body.a11y-high-contrast button,
+body.a11y-high-contrast a,
+body.a11y-high-contrast [role="button"] {
+  outline: 2px solid #FFFF00 !important;
+  color: #FFFF00 !important;
+}
+
+body.a11y-font-large {
+  font-size: 115% !important;
+}
+
+body.a11y-font-xlarge {
+  font-size: 130% !important;
+}
+
+body.a11y-dyslexic {
+  font-family: 'Lexend', 'Atkinson Hyperlegible', sans-serif !important;
+  letter-spacing: 0.04em !important;
+  word-spacing: 0.1em !important;
+  line-height: 1.7 !important;
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #F4EFE6;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #D5CBB5;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #BEB195;
+}
+
+/* Glass card styling */
+.glass-panel {
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid #EAE3D2;
+  box-shadow: 0 10px 30px -4px rgba(18, 24, 38, 0.04);
+}
+
+.glass-panel-glow {
+  background: #FFFFFF;
+  border: 1px solid #D5CBB5;
+  box-shadow: 0 12px 35px -5px rgba(16, 185, 129, 0.12);
+}
