@@ -11,11 +11,11 @@ class InsuranceAgent(BaseAgent):
         )
 
     async def process(self, task_description: str, input_data: Dict[str, Any], workflow_id: str) -> Dict[str, Any]:
-        coverage = float(input_data.get("coverage_amount", 500000.0))
-        claim_amount = float(input_data.get("claim_amount", 45000.0))
-        incident_type = input_data.get("incident_type", "Hospitalization")
-        inclusions = input_data.get("inclusions", ["Hospital Room Rent", "ICU Charges", "Daycare Procedures"])
-        exclusions = input_data.get("exclusions", ["Cosmetic Treatment", "Self-Inflicted Injury", "Pre-existing initial window"])
+        coverage = float(input_data.get("coverage_amount") or 0.0)
+        claim_amount = float(input_data.get("claim_amount") or 0.0)
+        incident_type = input_data.get("incident_type", "General Claim")
+        inclusions = input_data.get("inclusions", [])
+        exclusions = input_data.get("exclusions", [])
 
         # Tool execution
         tool_res = registry.execute(

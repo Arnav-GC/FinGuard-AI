@@ -32,6 +32,7 @@ function AppContent({ activePage, setActivePage }) {
       <LandingPage
         onEnterDemo={() => setActivePage('dashboard')}
         onOpenAbout={() => setActivePage('about')}
+        setActivePage={setActivePage}
       />
     );
   }

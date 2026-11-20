@@ -11,11 +11,11 @@ class LoanVerificationAgent(BaseAgent):
         )
 
     async def process(self, task_description: str, input_data: Dict[str, Any], workflow_id: str) -> Dict[str, Any]:
-        declared_income = float(input_data.get("declared_income", 85000.0))
-        extracted_salary = float(input_data.get("extracted_salary", declared_income))
-        declared_emis = float(input_data.get("declared_emis", 15000.0))
-        requested_amount = float(input_data.get("requested_amount", 500000.0))
-        tenure_months = int(input_data.get("tenure_months", 36))
+        declared_income = float(input_data.get("declared_income") or 0.0)
+        extracted_salary = float(input_data.get("extracted_salary") or declared_income)
+        declared_emis = float(input_data.get("declared_emis") or 0.0)
+        requested_amount = float(input_data.get("requested_amount") or 0.0)
+        tenure_months = int(input_data.get("tenure_months") or 12)
         pan_slip = input_data.get("pan_slip")
         pan_itr = input_data.get("pan_itr")
 
