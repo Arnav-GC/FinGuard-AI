@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
-  ShieldAlert, Sparkles, Bell, Mic, MicOff, RefreshCw, User, HelpCircle, ArrowRight
+  ShieldAlert, Sparkles, Bell, Mic, MicOff, RefreshCw
 } from 'lucide-react';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import { useAuth } from '../../context/AuthContext';
@@ -8,23 +8,30 @@ import { api } from '../../api/client';
 import { sound } from '../../utils/audioFeedback';
 
 export default function Navbar({ activePage, setActivePage, onStartGuidedTour }) {
-  const { user, loginAsDemo } = useAuth();
+  const { user, token, aiStatus, loginAsDemo } = useAuth();
   const { isListening, toggleListening, transcript } = useAccessibility();
   const [notifications, setNotifications] = useState([]);
   const [showNotifMenu, setShowNotifMenu] = useState(false);
   const [seeding, setSeeding] = useState(false);
 
   useEffect(() => {
+    if (!token) return;
+    let active = true;
     async function fetchNotifs() {
       try {
         const notifs = await api.getNotifications();
-        setNotifications(notifs || []);
-      } catch (_) {}
+        if (active) setNotifications(notifs || []);
+      } catch {
+        // Ignore transient polling failures
+      }
     }
     fetchNotifs();
     const interval = setInterval(fetchNotifs, 10000);
-    return () => clearInterval(interval);
-  }, []);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, [token]);
 
   const handleSeedDemo = async () => {
     sound.click();
@@ -66,6 +73,20 @@ export default function Navbar({ activePage, setActivePage, onStartGuidedTour })
           <span className="px-2.5 py-0.5 rounded-full bg-[#F4EFE6] text-[#111827] font-semibold capitalize border border-[#EAE3D2]">
             {activePage}
           </span>
+          <span
+            className={`px-2 py-0.5 rounded-full font-mono text-[10px] font-bold border ${
+              aiStatus?.mock_ai_mode
+                ? 'bg-amber-50 text-amber-800 border-amber-200'
+                : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+            }`}
+            title={
+              aiStatus?.mock_ai_mode
+                ? 'Offline deterministic tools & mock heuristics active (Gemini API key not active)'
+                : `Google Gemini active (${aiStatus?.gemini_model || 'gemini-2.5-flash'})`
+            }
+          >
+            {aiStatus?.mock_ai_mode ? 'Mock Mode (Offline)' : `Gemini AI: ${aiStatus?.gemini_model || 'Active'}`}
+          </span>
         </div>
       </div>
 
@@ -79,7 +100,6 @@ export default function Navbar({ activePage, setActivePage, onStartGuidedTour })
 
       {/* Right Controls & Accessibility Bar */}
       <div className="flex items-center space-x-2 sm:space-x-3">
-        {/* Interactive Architecture & Workflow Tour Button */}
         <button
           onClick={onStartGuidedTour}
           className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-[#111827] hover:bg-black text-white text-xs font-semibold transition-all shadow-sm"
@@ -89,7 +109,6 @@ export default function Navbar({ activePage, setActivePage, onStartGuidedTour })
           <span className="hidden sm:inline">Workflow Tour</span>
         </button>
 
-        {/* 1-Click Reset to Zero */}
         <button
           onClick={handleSeedDemo}
           disabled={seeding}
@@ -100,7 +119,6 @@ export default function Navbar({ activePage, setActivePage, onStartGuidedTour })
           <span className="hidden md:inline">Reset to 0</span>
         </button>
 
-        {/* OmniAccess Quick Mic Toggle */}
         <button
           onClick={toggleListening}
           className={`p-2 rounded-lg border text-xs flex items-center transition-all ${

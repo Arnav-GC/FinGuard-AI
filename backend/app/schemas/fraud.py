@@ -1,6 +1,7 @@
-from pydantic import BaseModel
-from typing import Optional, List, Any
+from pydantic import BaseModel, ConfigDict
+from typing import Optional, List, Literal
 from datetime import datetime
+
 
 class TransactionCreate(BaseModel):
     merchant: str
@@ -12,7 +13,10 @@ class TransactionCreate(BaseModel):
     device_fingerprint: Optional[str] = "Chrome_Win11_DeviceA"
     is_synthetic: Optional[bool] = False
 
+
 class TransactionResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     user_id: int
     account_number: str
@@ -29,10 +33,10 @@ class TransactionResponse(BaseModel):
     is_synthetic: bool
     created_at: datetime
 
-    class Config:
-        from_attributes = True
 
 class FraudAlertResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     transaction_id: int
     user_id: int
@@ -47,9 +51,7 @@ class FraudAlertResponse(BaseModel):
     created_at: datetime
     transaction: Optional[TransactionResponse] = None
 
-    class Config:
-        from_attributes = True
 
 class FraudAlertResolution(BaseModel):
-    status: str # confirmed_fraud, false_positive, dismissed
+    status: Literal["confirmed_fraud", "false_positive", "dismissed"]
     reviewer_notes: Optional[str] = None

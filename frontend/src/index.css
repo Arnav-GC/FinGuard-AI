@@ -13,7 +13,7 @@
   }
 }
 
-/* Gradients matching SmartPay / Modern Warm Fintech */
+/* Gradients matching Modern Warm Fintech */
 .credit-card-gradient {
   background: linear-gradient(135deg, #10B981 0%, #22C55E 48%, #EAB308 100%);
 }
@@ -40,7 +40,7 @@
   border: 1px solid rgba(234, 227, 210, 0.9);
 }
 
-/* Accessibility Modes */
+/* Accessibility Modes (WCAG 2.2 AA High Contrast) */
 body.a11y-high-contrast {
   --bg-contrast: #000000;
   --fg-contrast: #FFFFFF;
@@ -49,13 +49,44 @@ body.a11y-high-contrast {
   color: #FFFFFF !important;
 }
 
-body.a11y-high-contrast * {
+body.a11y-high-contrast header,
+body.a11y-high-contrast aside,
+body.a11y-high-contrast main,
+body.a11y-high-contrast footer,
+body.a11y-high-contrast .cream-card,
+body.a11y-high-contrast .cream-card-subtle,
+body.a11y-high-contrast .glass-pill-bar,
+body.a11y-high-contrast .glass-panel,
+body.a11y-high-contrast .glass-panel-glow,
+body.a11y-high-contrast div,
+body.a11y-high-contrast h1,
+body.a11y-high-contrast h2,
+body.a11y-high-contrast h3,
+body.a11y-high-contrast h4,
+body.a11y-high-contrast p,
+body.a11y-high-contrast span,
+body.a11y-high-contrast label,
+body.a11y-high-contrast strong,
+body.a11y-high-contrast li,
+body.a11y-high-contrast code,
+body.a11y-high-contrast pre,
+body.a11y-high-contrast input,
+body.a11y-high-contrast select,
+body.a11y-high-contrast textarea,
+body.a11y-high-contrast table,
+body.a11y-high-contrast tr,
+body.a11y-high-contrast td,
+body.a11y-high-contrast th {
+  background-color: #000000 !important;
+  background-image: none !important;
+  color: #FFFFFF !important;
   border-color: #FFFFFF !important;
 }
 
 body.a11y-high-contrast button,
 body.a11y-high-contrast a,
 body.a11y-high-contrast [role="button"] {
+  background-color: #000000 !important;
   outline: 2px solid #FFFF00 !important;
   color: #FFFF00 !important;
 }

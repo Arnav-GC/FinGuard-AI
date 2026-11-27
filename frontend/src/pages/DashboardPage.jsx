@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   Wallet, ShieldAlert, FileText, Umbrella, Bot,
-  TrendingUp, TrendingDown, AlertTriangle, CheckCircle2,
+  TrendingUp, AlertTriangle, CheckCircle2,
   ArrowUpRight, Sparkles, Clock, ChevronRight, Activity, Zap
 } from 'lucide-react';
 import {
@@ -9,11 +9,11 @@ import {
 } from 'recharts';
 import { api } from '../api/client';
 import { useAccessibility } from '../context/AccessibilityContext';
-import { sound } from '../utils/audioFeedback';
+import { useAuth } from '../context/AuthContext';
 
 export default function DashboardPage({ setActivePage, onOpenAssistant, onStartGuidedTour }) {
+  const { token, loading: authLoading, aiStatus } = useAuth();
   const { simplifiedMode, speakText } = useAccessibility();
-  const [loading, setLoading] = useState(true);
   const [analytics, setAnalytics] = useState(null);
   const [transactions, setTransactions] = useState([]);
   const [fraudAlerts, setFraudAlerts] = useState([]);
@@ -22,6 +22,8 @@ export default function DashboardPage({ setActivePage, onOpenAssistant, onStartG
   const [recentLogs, setRecentLogs] = useState([]);
 
   useEffect(() => {
+    if (authLoading || !token) return;
+    let active = true;
     async function loadDashboardData() {
       try {
         const [an, txs, fa, loans, clms, logs] = await Promise.all([
@@ -32,6 +34,7 @@ export default function DashboardPage({ setActivePage, onOpenAssistant, onStartG
           api.getInsuranceClaims().catch(() => []),
           api.getAgentLogs().catch(() => [])
         ]);
+        if (!active) return;
         setAnalytics(an);
         setTransactions(txs || []);
         setFraudAlerts(fa || []);
@@ -40,14 +43,14 @@ export default function DashboardPage({ setActivePage, onOpenAssistant, onStartG
         setRecentLogs(logs || []);
       } catch (err) {
         console.error('Dashboard load error:', err);
-      } finally {
-        setLoading(false);
       }
     }
     loadDashboardData();
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [authLoading, token]);
 
-  // Strict dynamic calculations from the user's real database records
   const totalIncome = analytics?.total_income ?? 0;
   const totalExpense = analytics?.total_expense ?? 0;
   const netSavings = analytics?.net_savings ?? 0;
@@ -61,14 +64,21 @@ export default function DashboardPage({ setActivePage, onOpenAssistant, onStartG
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto bg-[#FAF7F2] text-[#111827]">
-      {/* Top Banner / Welcome */}
+      {/* Top Banner */}
       <div className="relative overflow-hidden rounded-3xl p-6 sm:p-8 cream-card shadow-warm">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center space-x-2 mb-2">
+            <div className="flex flex-wrap items-center gap-2 mb-2">
               <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold font-mono tracking-wider bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center space-x-1">
                 <Sparkles className="w-3 h-3 text-emerald-600" />
                 <span>ENTERPRISE BFSI AI PLATFORM</span>
+              </span>
+              <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold font-mono border ${
+                aiStatus?.mock_ai_mode
+                  ? 'bg-amber-100 text-amber-800 border-amber-200'
+                  : 'bg-emerald-100 text-emerald-800 border-emerald-200'
+              }`}>
+                {aiStatus?.mock_ai_mode ? 'MOCK AI MODE (OFFLINE DEMO)' : `GEMINI AI: ${aiStatus?.gemini_model || 'ACTIVE'}`}
               </span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-black text-[#111827] tracking-tight">
@@ -102,7 +112,6 @@ export default function DashboardPage({ setActivePage, onOpenAssistant, onStartG
 
       {/* 4 Core Metric Cards Across Modules */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Metric 1: Monthly Cashflow */}
         <div
           onClick={() => setActivePage('finpilot')}
           className="p-5 rounded-2xl cream-card hover:border-[#BEB195] transition-all cursor-pointer group shadow-warm"
@@ -127,7 +136,6 @@ export default function DashboardPage({ setActivePage, onOpenAssistant, onStartG
           </div>
         </div>
 
-        {/* Metric 2: FraudShield Risk */}
         <div
           onClick={() => setActivePage('fraudshield')}
           className="p-5 rounded-2xl cream-card hover:border-[#BEB195] transition-all cursor-pointer group shadow-warm"
@@ -152,7 +160,6 @@ export default function DashboardPage({ setActivePage, onOpenAssistant, onStartG
           </div>
         </div>
 
-        {/* Metric 3: LoanLens Underwriting */}
         <div
           onClick={() => setActivePage('loanlens')}
           className="p-5 rounded-2xl cream-card hover:border-[#BEB195] transition-all cursor-pointer group shadow-warm"
@@ -177,7 +184,6 @@ export default function DashboardPage({ setActivePage, onOpenAssistant, onStartG
           </div>
         </div>
 
-        {/* Metric 4: ClaimMate Insurance */}
         <div
           onClick={() => setActivePage('claimmate')}
           className="p-5 rounded-2xl cream-card hover:border-[#BEB195] transition-all cursor-pointer group shadow-warm"
@@ -203,9 +209,8 @@ export default function DashboardPage({ setActivePage, onOpenAssistant, onStartG
         </div>
       </div>
 
-      {/* Main Charts & Visualizations Row */}
+      {/* Main Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Monthly Spending & Cash Flow Trend (2 cols) */}
         <div className="lg:col-span-2 p-6 rounded-3xl cream-card shadow-warm flex flex-col justify-between">
           <div className="flex items-center justify-between mb-4">
             <div>
@@ -255,7 +260,6 @@ export default function DashboardPage({ setActivePage, onOpenAssistant, onStartG
           </div>
         </div>
 
-        {/* Expense Category Breakdown Pie (1 col) */}
         <div className="p-6 rounded-3xl cream-card shadow-warm flex flex-col justify-between">
           <div className="mb-3">
             <h3 className="font-bold text-base text-[#111827]">Expense Distribution</h3>
@@ -307,9 +311,8 @@ export default function DashboardPage({ setActivePage, onOpenAssistant, onStartG
         </div>
       </div>
 
-      {/* AI Activity Timeline & Cross-Module Intelligence Section */}
+      {/* AI Activity Timeline & Insights */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Live Multi-Agent Execution Timeline */}
         <div className="p-6 rounded-3xl cream-card shadow-warm">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center space-x-2">
@@ -325,42 +328,53 @@ export default function DashboardPage({ setActivePage, onOpenAssistant, onStartG
           </div>
 
           <div className="space-y-3">
-            {recentLogs.slice(0, 4).map((log) => (
-              <div
-                key={log.id}
-                className="p-3.5 rounded-2xl bg-[#FAF7F2] border border-[#EAE3D2] text-xs flex items-start justify-between gap-3"
-              >
-                <div>
-                  <div className="flex items-center space-x-2 mb-1">
-                    <span className="font-bold text-[#111827]">{log.agent_name}</span>
-                    {log.tool_name && (
-                      <span className="px-1.5 py-0.2 rounded font-mono text-[9px] bg-emerald-100 text-emerald-800 border border-emerald-300 font-semibold">
-                        {log.tool_name}
-                      </span>
-                    )}
+            {recentLogs.length > 0 ? (
+              recentLogs.slice(0, 4).map((log) => (
+                <div
+                  key={log.id}
+                  className="p-3.5 rounded-2xl bg-[#FAF7F2] border border-[#EAE3D2] text-xs flex items-start justify-between gap-3"
+                >
+                  <div>
+                    <div className="flex items-center space-x-2 mb-1">
+                      <span className="font-bold text-[#111827]">{log.agent_name}</span>
+                      {log.tool_name && (
+                        <span className="px-1.5 py-0.2 rounded font-mono text-[9px] bg-emerald-100 text-emerald-800 border border-emerald-300 font-semibold">
+                          {log.tool_name}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[#6B7280] text-[11px] leading-relaxed">{log.task_description}</p>
                   </div>
-                  <p className="text-[#6B7280] text-[11px] leading-relaxed">{log.task_description}</p>
+                  <div className="text-right shrink-0">
+                    <span className="text-[10px] font-mono text-emerald-800 font-bold px-2 py-0.5 rounded-full bg-emerald-100 border border-emerald-200">
+                      {log.status.toUpperCase()}
+                    </span>
+                    <p className="text-[10px] text-[#9CA3AF] font-mono mt-1">{log.execution_time_ms}ms</p>
+                  </div>
                 </div>
-                <div className="text-right shrink-0">
-                  <span className="text-[10px] font-mono text-emerald-800 font-bold px-2 py-0.5 rounded-full bg-emerald-100 border border-emerald-200">
-                    {log.status.toUpperCase()}
-                  </span>
-                  <p className="text-[10px] text-[#9CA3AF] font-mono mt-1">{log.execution_time_ms}ms</p>
-                </div>
+              ))
+            ) : (
+              <div className="text-center text-[#9CA3AF] text-xs py-8">
+                No agent runs recorded yet. Open "Ask Central AI" or "Workflow Tour" to execute tools.
               </div>
-            ))}
+            )}
           </div>
         </div>
 
-        {/* AI Financial Insights & Security Alerts */}
         <div className="p-6 rounded-3xl cream-card shadow-warm flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center space-x-2">
                 <Sparkles className="w-4 h-4 text-amber-500" />
-                <h3 className="font-bold text-base text-[#111827]">Autonomous Agent Insights</h3>
+                <h3 className="font-bold text-base text-[#111827]">Deterministic Finance Insights</h3>
               </div>
-              <span className="text-[10px] text-[#9CA3AF] font-mono font-bold">AUTONOMOUS DISPATCH</span>
+              <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border ${
+                aiStatus?.mock_ai_mode
+                  ? 'bg-amber-50 text-amber-800 border-amber-200'
+                  : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+              }`}>
+                {aiStatus?.mock_ai_mode ? 'RULE ENGINE (MOCK MODE)' : 'GEMINI + RULE ENGINE'}
+              </span>
             </div>
 
             <div className="space-y-2.5">

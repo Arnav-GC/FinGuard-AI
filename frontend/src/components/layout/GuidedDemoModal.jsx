@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import {
-  Sparkles, CheckCircle2, ArrowRight, Play, Cpu,
-  Bot, ShieldAlert, FileText, X, AlertCircle, Loader2
+  Sparkles, CheckCircle2, ArrowRight, Play, X, Loader2
 } from 'lucide-react';
 import { api } from '../../api/client';
+import { useAuth } from '../../context/AuthContext';
 import { sound } from '../../utils/audioFeedback';
 
 export default function GuidedDemoModal({ isOpen, onClose }) {
+  const { aiStatus } = useAuth();
   const [currentStep, setCurrentStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [stepData, setStepData] = useState({});
@@ -16,14 +17,14 @@ export default function GuidedDemoModal({ isOpen, onClose }) {
       id: 1,
       title: 'Document Agent Extraction & Ingestion',
       module: 'LoanLens / Document Agent',
-      desc: 'Extracting structured payroll, PAN, and employer records from uploaded Salary Slip PDF via PyMuPDF.',
+      desc: 'Extracting structured payroll, PAN, and employer records from sample Salary Slip PDF via PyMuPDF.',
       tool: 'extract_pdf_document'
     },
     {
       id: 2,
       title: 'Loan Verification & FOIR Assessment',
       module: 'LoanLens / Verification Agent',
-      desc: 'Cross-checking income, verifying PAN against Form 26AS, and computing Debt-To-Income (FOIR) ratio.',
+      desc: 'Cross-checking income, verifying PAN consistency, and computing Debt-To-Income (FOIR) ratio.',
       tool: 'verify_loan_application'
     },
     {
@@ -44,7 +45,7 @@ export default function GuidedDemoModal({ isOpen, onClose }) {
       id: 5,
       title: 'Orchestrator Synthesis & Report Generation',
       module: 'Central Multi-Agent Hub',
-      desc: 'Aggregating outputs from all 4 collaborating agents into an executive underwriting verdict.',
+      desc: 'Aggregating outputs from all 4 deterministic backend tools into an executive underwriting verdict.',
       tool: 'synthesize_multi_agent_workflow'
     }
   ];
@@ -55,17 +56,17 @@ export default function GuidedDemoModal({ isOpen, onClose }) {
     try {
       if (stepNumber <= 4) {
         const res = await api.runGuidedStep(stepNumber);
-        setStepData((prev) => ({ ...prev, [stepNumber]: res.result }));
+        setStepData((prev) => ({ ...prev, [stepNumber]: { ...res.result, _ai_notice: res.ai_notice } }));
       } else {
-        // Step 5: Final summary synthesis
         setStepData((prev) => ({
           ...prev,
           5: {
             status: 'success',
-            verdict: 'APPROVED FOR FORMAL UNDERWRITER SIGN-OFF',
+            ai_mode: aiStatus?.mock_ai_mode ? 'mock' : 'gemini',
+            verdict: 'READY FOR FORMAL UNDERWRITER SIGN-OFF',
             verification_score: 88.5,
             credit_risk_tier: 'Low',
-            summary: 'Cross-module multi-agent pipeline concluded successfully with zero human data entry errors.',
+            summary: 'Cross-module deterministic pipeline concluded across Document, Verification, Fraud, and Accessibility tools.',
             participating_agents: [
               'Document Processing Agent',
               'Loan Verification Agent',
@@ -79,7 +80,7 @@ export default function GuidedDemoModal({ isOpen, onClose }) {
       sound.success();
     } catch (err) {
       sound.error();
-      console.error(err);
+      alert('Guided step failed: ' + err.message);
     } finally {
       setLoading(false);
     }
@@ -110,11 +111,15 @@ export default function GuidedDemoModal({ isOpen, onClose }) {
             <div>
               <div className="flex items-center space-x-2">
                 <h3 className="font-extrabold text-base text-[#111827]">Interactive Multi-Agent Workflow Tour</h3>
-                <span className="text-[10px] px-2 py-0.5 rounded-full font-mono font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                  LIVE WORKFLOW
+                <span className={`text-[10px] px-2 py-0.5 rounded-full font-mono font-bold border ${
+                  aiStatus?.mock_ai_mode
+                    ? 'bg-amber-100 text-amber-800 border-amber-200'
+                    : 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                }`}>
+                  {aiStatus?.mock_ai_mode ? 'DETERMINISTIC MOCK MODE' : 'GEMINI + TOOLS'}
                 </span>
               </div>
-              <p className="text-xs text-[#6B7280]">Step {currentStep} of 5: Cross-Module Agentic AI Workflow</p>
+              <p className="text-xs text-[#6B7280]">Step {currentStep} of 5: Cross-Module Backend Tool Workflow</p>
             </div>
           </div>
           <button onClick={onClose} className="p-1 rounded-lg text-[#6B7280] hover:text-[#111827]">
@@ -145,7 +150,6 @@ export default function GuidedDemoModal({ isOpen, onClose }) {
 
         {/* Body Content */}
         <div className="p-6 overflow-y-auto space-y-5 flex-1">
-          {/* Step Metadata Card */}
           <div className="p-4 rounded-2xl bg-[#FAF7F2] border border-[#EAE3D2] space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-emerald-700">{activeStepInfo.module}</span>
@@ -157,7 +161,6 @@ export default function GuidedDemoModal({ isOpen, onClose }) {
             <p className="text-xs text-[#4B5563] leading-relaxed">{activeStepInfo.desc}</p>
           </div>
 
-          {/* Action Trigger */}
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-[#6B7280]">
               {currentResult ? '✓ Execution finished' : 'Ready to trigger tool execution'}
@@ -181,7 +184,6 @@ export default function GuidedDemoModal({ isOpen, onClose }) {
             </button>
           </div>
 
-          {/* Execution Result Box */}
           {currentResult && (
             <div className="p-4 rounded-2xl bg-[#FAF7F2] border border-[#EAE3D2] space-y-3 animate-in fade-in">
               <div className="flex items-center space-x-2 text-xs font-bold text-emerald-700">

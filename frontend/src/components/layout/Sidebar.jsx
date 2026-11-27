@@ -1,7 +1,7 @@
 import React from 'react';
 import {
   LayoutDashboard, Wallet, ShieldAlert, FileText,
-  Umbrella, Bot, Info, Eye, Type, Volume2, Sparkles, HelpCircle
+  Umbrella, Bot, Info, Eye, Type, Sparkles, HelpCircle
 } from 'lucide-react';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import { sound } from '../../utils/audioFeedback';
@@ -55,7 +55,7 @@ export default function Sidebar({ activePage, setActivePage }) {
                 <Icon className={`w-4 h-4 ${isActive ? 'text-emerald-400' : 'text-[#6B7280]'}`} />
                 <div>
                   <p className="font-bold">{item.label}</p>
-                  {item.desc && <p className={`text-[10px] ${isActive ? 'text-[#9CA3AF]' : 'text-[#9CA3AF]'}`}>{item.desc}</p>}
+                  {item.desc && <p className="text-[10px] text-[#9CA3AF]">{item.desc}</p>}
                 </div>
               </div>
               {item.badge && (
@@ -89,7 +89,6 @@ export default function Sidebar({ activePage, setActivePage }) {
         </div>
 
         <div className="grid grid-cols-4 gap-1.5">
-          {/* Simplify Button */}
           <button
             onClick={toggleSimplifiedMode}
             className={`p-2 rounded-xl border text-center transition-all ${
@@ -103,7 +102,6 @@ export default function Sidebar({ activePage, setActivePage }) {
             <span className="text-[8px] block mt-0.5 font-bold">Simplify</span>
           </button>
 
-          {/* High Contrast */}
           <button
             onClick={toggleHighContrast}
             className={`p-2 rounded-xl border text-center transition-all ${
@@ -117,7 +115,6 @@ export default function Sidebar({ activePage, setActivePage }) {
             <span className="text-[8px] block mt-0.5 font-bold">Contrast</span>
           </button>
 
-          {/* Font Scale */}
           <button
             onClick={cycleFontScale}
             className={`p-2 rounded-xl border text-center transition-all ${
@@ -131,7 +128,6 @@ export default function Sidebar({ activePage, setActivePage }) {
             <span className="text-[8px] block mt-0.5 font-bold uppercase">{fontScale}</span>
           </button>
 
-          {/* Dyslexia Typography */}
           <button
             onClick={toggleDyslexiaFont}
             className={`p-2 rounded-xl border text-center transition-all ${

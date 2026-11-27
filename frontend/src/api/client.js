@@ -37,6 +37,9 @@ export async function apiRequest(endpoint, options = {}) {
 }
 
 export const api = {
+  // System Health & AI Mode
+  getHealth: () => apiRequest('/health'),
+
   // Auth
   login: (credentials) => apiRequest('/auth/login', { method: 'POST', body: JSON.stringify(credentials) }),
   register: (userData) => apiRequest('/auth/register', { method: 'POST', body: JSON.stringify(userData) }),
@@ -49,9 +52,11 @@ export const api = {
   deleteFinancialRecord: (id) => apiRequest(`/finance/records/${id}`, { method: 'DELETE' }),
   getBudgets: () => apiRequest('/finance/budgets'),
   createBudget: (budget) => apiRequest('/finance/budgets', { method: 'POST', body: JSON.stringify(budget) }),
+  deleteBudget: (id) => apiRequest(`/finance/budgets/${id}`, { method: 'DELETE' }),
   getSavingsGoals: () => apiRequest('/finance/goals'),
   createSavingsGoal: (goal) => apiRequest('/finance/goals', { method: 'POST', body: JSON.stringify(goal) }),
   updateSavingsGoal: (id, goal) => apiRequest(`/finance/goals/${id}`, { method: 'PATCH', body: JSON.stringify(goal) }),
+  deleteSavingsGoal: (id) => apiRequest(`/finance/goals/${id}`, { method: 'DELETE' }),
   getFinanceAnalytics: () => apiRequest('/finance/analytics'),
 
   // FraudShield
@@ -74,6 +79,7 @@ export const api = {
   createInsurancePolicy: (policy) => apiRequest('/insurance/policies', { method: 'POST', body: JSON.stringify(policy) }),
   getInsuranceClaims: () => apiRequest('/insurance/claims'),
   submitInsuranceClaim: (claim) => apiRequest('/insurance/claims', { method: 'POST', body: JSON.stringify(claim) }),
+  updateClaimChecklist: (id, itemData) => apiRequest(`/insurance/claims/${id}/checklist`, { method: 'PATCH', body: JSON.stringify(itemData) }),
   updateClaimStatus: (id, statusData) => apiRequest(`/insurance/claims/${id}/status`, { method: 'PATCH', body: JSON.stringify(statusData) }),
 
   // Central Agents

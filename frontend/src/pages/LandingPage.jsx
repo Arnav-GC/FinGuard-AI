@@ -1,24 +1,23 @@
 import React, { useState, useEffect } from 'react';
 import {
-  ShieldAlert, Bot, Wallet, FileText, Umbrella,
-  Sparkles, ArrowRight, CheckCircle2, ChevronRight, Eye, Cpu, Zap,
-  Search, CreditCard, Bell, ArrowDown, MoreHorizontal, Layers, Plus, UserCheck, AlertTriangle
+  ShieldAlert, Wallet, FileText, Umbrella,
+  ArrowRight, Eye, CreditCard, Bell, ArrowDown, AlertTriangle
 } from 'lucide-react';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { sound } from '../utils/audioFeedback';
 
 export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage }) {
-  const { user } = useAuth();
+  const { user, token, loading: authLoading, aiStatus } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
   const [analytics, setAnalytics] = useState(null);
   const [records, setRecords] = useState([]);
   const [transactions, setTransactions] = useState([]);
   const [loanApps, setLoanApps] = useState([]);
-  const [loading, setLoading] = useState(true);
 
-  // Fetch live user data to dynamically populate all front page widgets and cards
   useEffect(() => {
+    if (authLoading || !token) return;
+    let active = true;
     async function loadUserData() {
       try {
         const [an, recs, txs, loans] = await Promise.all([
@@ -27,20 +26,21 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
           api.getTransactions().catch(() => []),
           api.getLoanApplications().catch(() => [])
         ]);
+        if (!active) return;
         setAnalytics(an);
         setRecords(recs || []);
         setTransactions(txs || []);
         setLoanApps(loans || []);
       } catch (err) {
         console.error('Landing page telemetry error:', err);
-      } finally {
-        setLoading(false);
       }
     }
     loadUserData();
-  }, [user]);
+    return () => {
+      active = false;
+    };
+  }, [authLoading, token, user?.id]);
 
-  // Dynamic user data computations (no static/random numbers)
   const totalIncome = analytics?.total_income ?? 0;
   const totalExpense = analytics?.total_expense ?? 0;
   const netSavings = analytics?.net_savings ?? 0;
@@ -98,20 +98,6 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
     }
   ];
 
-  const handleSearchSubmit = (e) => {
-    e.preventDefault();
-    sound.click();
-    if (searchQuery.toLowerCase().includes('fraud') || searchQuery.toLowerCase().includes('transaction')) {
-      setActivePage ? setActivePage('fraudshield') : onEnterDemo();
-    } else if (searchQuery.toLowerCase().includes('loan') || searchQuery.toLowerCase().includes('underwrite')) {
-      setActivePage ? setActivePage('loanlens') : onEnterDemo();
-    } else if (searchQuery.toLowerCase().includes('claim') || searchQuery.toLowerCase().includes('insurance')) {
-      setActivePage ? setActivePage('claimmate') : onEnterDemo();
-    } else {
-      setActivePage ? setActivePage('finpilot') : onEnterDemo();
-    }
-  };
-
   const navigateTo = (pageId) => {
     sound.click();
     if (setActivePage) {
@@ -121,11 +107,24 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
     }
   };
 
+  const handleSearchSubmit = (e) => {
+    e.preventDefault();
+    const q = searchQuery.toLowerCase();
+    if (q.includes('fraud') || q.includes('transaction')) {
+      navigateTo('fraudshield');
+    } else if (q.includes('loan') || q.includes('underwrite')) {
+      navigateTo('loanlens');
+    } else if (q.includes('claim') || q.includes('insurance')) {
+      navigateTo('claimmate');
+    } else {
+      navigateTo('finpilot');
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#FAF7F2] text-[#111827] flex flex-col justify-between selection:bg-emerald-500/20 selection:text-emerald-800 font-sans relative overflow-x-hidden">
-      {/* Top Navigation Bar matching SmartPay aesthetic */}
+      {/* Top Navigation Bar */}
       <header className="h-20 border-b border-[#EAE3D2] px-6 lg:px-12 flex items-center justify-between max-w-7xl mx-auto w-full sticky top-0 bg-[#FAF7F2]/90 backdrop-blur-md z-40">
-        {/* Brand */}
         <div className="flex items-center space-x-2.5 cursor-pointer" onClick={onEnterDemo}>
           <div className="w-8 h-8 rounded-lg bg-emerald-500 flex items-center justify-center text-white shadow-warm">
             <ShieldAlert className="w-4 h-4" />
@@ -136,7 +135,6 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
           </span>
         </div>
 
-        {/* Center Nav Links */}
         <nav className="hidden md:flex items-center space-x-7 text-xs font-semibold text-[#4B5563]">
           <button onClick={() => navigateTo('dashboard')} className="hover:text-[#111827] transition-colors">Overview</button>
           <button onClick={() => navigateTo('finpilot')} className="hover:text-[#111827] transition-colors">FinPilot</button>
@@ -146,8 +144,15 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
           <button onClick={onOpenAbout} className="hover:text-[#111827] transition-colors">Architecture</button>
         </nav>
 
-        {/* Right Action Buttons */}
         <div className="flex items-center space-x-3 sm:space-x-4">
+          <span className={`hidden lg:inline-block text-[10px] font-mono font-bold px-2.5 py-1 rounded-full border ${
+            aiStatus?.mock_ai_mode
+              ? 'bg-amber-50 text-amber-800 border-amber-200'
+              : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+          }`}>
+            {aiStatus?.mock_ai_mode ? 'Mock Mode' : 'Gemini Active'}
+          </span>
+
           {user ? (
             <div className="flex items-center space-x-3">
               <div className="text-right hidden sm:block">
@@ -184,18 +189,15 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
         </div>
       </header>
 
-      {/* Main Hero Container matching reference image */}
+      {/* Main Hero Container */}
       <main className="flex-1 max-w-7xl mx-auto px-6 lg:px-12 py-10 lg:py-16 w-full space-y-16">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
-          
-          {/* Left Column: Hero Headline, Organic Circle Doodle, Input Capsule, Squiggle */}
           <div className="lg:col-span-6 space-y-8">
             <div className="space-y-4">
               <h1 className="text-5xl sm:text-6xl lg:text-[64px] font-black text-[#111827] tracking-tight leading-[1.12]">
                 Find a Better <br />
                 <span className="relative inline-block px-1">
                   Platform
-                  {/* Organic Green Circle Doodle SVG */}
                   <svg
                     className="absolute -inset-x-4 -inset-y-3 w-[calc(100%+32px)] h-[calc(100%+24px)] pointer-events-none text-emerald-500"
                     viewBox="0 0 260 84"
@@ -225,7 +227,6 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
               </p>
             </div>
 
-            {/* Search Input Bar with Green Button */}
             <form onSubmit={handleSearchSubmit} className="max-w-md flex items-center p-1.5 rounded-2xl bg-[#F4EFE6] border border-[#EAE3D2] shadow-sm">
               <input
                 type="text"
@@ -242,7 +243,6 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
               </button>
             </form>
 
-            {/* User Input Telemetry Counters when Logged In */}
             {user && (
               <div className="flex flex-wrap items-center gap-2 pt-0.5 text-xs text-[#6B7280]">
                 <span className="px-3 py-1 rounded-xl bg-white border border-[#EAE3D2] font-semibold text-[#111827] shadow-sm flex items-center space-x-1.5">
@@ -260,24 +260,18 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
               </div>
             )}
 
-            {/* Scroll Down Badge & Organic Hand-Drawn Wavy Graph */}
             <div className="pt-4 flex items-center space-x-6">
-              {/* Circular Warm Gradient Scroll Down Pill */}
               <div
                 onClick={() => navigateTo('dashboard')}
                 className="relative w-24 h-24 rounded-full flex flex-col items-center justify-center cursor-pointer group shadow-coral-badge"
               >
-                {/* Thin outer ring */}
                 <div className="absolute -inset-1.5 rounded-full border border-emerald-400/50 -translate-x-1 translate-y-1 pointer-events-none group-hover:scale-105 transition-transform" />
-                
-                {/* Main coral gradient circle */}
                 <div className="w-full h-full rounded-full coral-badge-gradient flex flex-col items-center justify-center text-white text-center p-2">
                   <span className="text-[11px] font-bold leading-tight">Scroll Down</span>
                   <ArrowDown className="w-4 h-4 mt-1 group-hover:translate-y-0.5 transition-transform" />
                 </div>
               </div>
 
-              {/* Hand-drawn organic black wavy line curve */}
               <div className="flex-1 max-w-[200px] overflow-hidden">
                 <svg viewBox="0 0 160 50" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-12 text-[#111827]">
                   <path
@@ -292,23 +286,16 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
             </div>
           </div>
 
-          {/* Right Column: Floating 3D Card Composition with Ambient Mesh Glow */}
-          {/* Dynamically driven by the logged-in person's actual inputs! */}
           <div className="lg:col-span-6 relative flex justify-center items-center min-h-[460px]">
-            {/* Ambient Radial Glowing Mesh in the Background */}
             <div className="absolute -inset-4 pointer-events-none flex items-center justify-center">
               <div className="w-72 h-72 rounded-full bg-gradient-to-tr from-amber-400/30 via-orange-400/25 to-rose-400/20 blur-3xl" />
               <div className="w-64 h-64 rounded-full bg-emerald-400/25 blur-3xl -translate-y-12 translate-x-16" />
             </div>
 
-            {/* Decorative 3D geometric floating elements */}
             <div className="absolute top-2 left-6 w-8 h-8 rounded-full border-4 border-emerald-500 border-t-transparent -rotate-45 pointer-events-none" />
             <div className="absolute top-4 right-12 w-10 h-10 rounded-full border-4 border-amber-400 border-b-transparent rotate-45 pointer-events-none" />
 
-            {/* Cards Stack Container */}
             <div className="relative w-full max-w-[420px] space-y-4 z-10">
-              
-              {/* Card 1: Top Floating Balance Pill (Strictly User's Verified Inflow) */}
               <div
                 onClick={() => navigateTo('finpilot')}
                 className="p-3.5 rounded-2xl cream-card flex items-center justify-between shadow-warm transition-transform hover:-translate-y-0.5 cursor-pointer"
@@ -336,11 +323,8 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
                 </button>
               </div>
 
-              {/* Center Row: Micro Dashboard + Hero Gradient Credit Card */}
               <div className="relative">
-                {/* Floating Micro Dashboard Behind / Left */}
                 <div className="hidden sm:flex absolute -left-16 top-6 flex-col space-y-2 z-20">
-                  {/* Black Mini Bar Chart Card (Reflects User's Monthly Activity) */}
                   <div className="p-2.5 rounded-xl bg-[#111827] text-white shadow-lg space-y-1.5 w-24">
                     <span className="text-[8px] font-bold text-[#9CA3AF] uppercase block">Cash Flow</span>
                     <div className="flex items-end justify-between h-8 px-1">
@@ -351,13 +335,11 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
                     </div>
                   </div>
 
-                  {/* White Mini Radial Gauge Card (Reflects User's Exact Savings Rate) */}
                   <div className="p-2.5 rounded-xl bg-white border border-[#EAE3D2] shadow-lg text-center space-y-1 w-24">
                     <div className="flex justify-between text-[7px] text-[#6B7280]">
                       <span className="text-emerald-700 font-bold">• {savingsRate}%</span>
                       <span>Rate</span>
                     </div>
-                    {/* Semi-circle gauge */}
                     <div className="relative w-12 h-6 mx-auto overflow-hidden">
                       <div
                         className="w-12 h-12 rounded-full border-4 border-emerald-500 border-b-transparent border-l-transparent transition-transform"
@@ -370,13 +352,10 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
                   </div>
                 </div>
 
-                {/* Card 2: Center Hero Credit Card (Green to Amber Gradient) */}
-                {/* Dynamically displaying the authenticated user's Net Savings & details */}
                 <div
                   onClick={() => navigateTo('finpilot')}
                   className="p-6 rounded-[28px] credit-card-gradient text-[#111827] shadow-credit-card space-y-6 relative overflow-hidden transition-transform hover:scale-[1.01] cursor-pointer"
                 >
-                  {/* Watermark Waves */}
                   <div className="absolute right-4 bottom-4 opacity-30 text-[#111827] pointer-events-none">
                     <svg width="64" height="32" viewBox="0 0 64 32" fill="none">
                       <path d="M0 10 Q16 0 32 10 T64 10" stroke="currentColor" strokeWidth="2" fill="none" />
@@ -385,7 +364,6 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
                     </svg>
                   </div>
 
-                  {/* Card Header */}
                   <div className="flex items-center justify-between">
                     <div className="w-6 h-6 rounded-full bg-[#111827] flex items-center justify-center text-emerald-400">
                       <span className="text-[10px] font-black">✦</span>
@@ -395,7 +373,6 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
                     </span>
                   </div>
 
-                  {/* Card Balance (Strictly User's Real Net Savings) */}
                   <div>
                     <h3 className="text-3xl sm:text-4xl font-black font-mono tracking-tight text-[#111827]">
                       ₹ {netSavings.toLocaleString('en-IN')}
@@ -406,7 +383,6 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
                     </div>
                   </div>
 
-                  {/* Card Number Mask & Cardholder Name */}
                   <div className="flex items-center justify-between pt-2">
                     <span className="font-mono text-xs font-bold tracking-widest text-[#111827]">
                       •••• &nbsp; •••• &nbsp; •••• &nbsp; {user?.id ? String(user.id).padStart(4, '0') : '••••'}
@@ -418,8 +394,6 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
                 </div>
               </div>
 
-              {/* Card 3: Floating Outstanding / Flagged Card */}
-              {/* Shows actual flagged transaction risks or active debt liabilities */}
               <div
                 onClick={() => navigateTo('fraudshield')}
                 className="p-3.5 rounded-2xl cream-card flex items-center justify-between shadow-warm transition-transform hover:-translate-y-0.5 cursor-pointer"
@@ -453,7 +427,6 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
                 </button>
               </div>
 
-              {/* Card 4: Bottom Glass Action Dock */}
               <div className="p-3 rounded-2xl glass-pill-bar flex items-center justify-between shadow-warm">
                 <div className="flex items-center space-x-4 pl-2 text-[#4B5563]">
                   <Wallet onClick={() => navigateTo('finpilot')} className="w-5 h-5 hover:text-[#111827] cursor-pointer" title="FinPilot" />
@@ -468,7 +441,6 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
                   Command Center
                 </button>
               </div>
-
             </div>
           </div>
         </div>
@@ -517,7 +489,6 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
         </div>
       </main>
 
-      {/* Footer */}
       <footer className="border-t border-[#EAE3D2] py-8 px-6 lg:px-12 text-center text-xs text-[#6B7280] bg-[#FAF7F2]">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <p>© 2026 FinGuard AI — Enterprise Agentic BFSI Intelligence Platform.</p>

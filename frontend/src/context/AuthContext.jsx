@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { api } from '../api/client';
 import { sound } from '../utils/audioFeedback';
 
@@ -6,35 +6,79 @@ const AuthContext = createContext();
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [token, setToken] = useState(localStorage.getItem('finguard_token') || null);
+  const [token, setToken] = useState(() => localStorage.getItem('finguard_token') || null);
   const [loading, setLoading] = useState(true);
+  const [aiStatus, setAiStatus] = useState({
+    mock_ai_mode: true,
+    gemini_configured: false,
+    ai_provider: 'deterministic_mock',
+    gemini_model: null,
+  });
+
+  const logout = useCallback(() => {
+    sound.click();
+    localStorage.removeItem('finguard_token');
+    setToken(null);
+    setUser(null);
+  }, []);
 
   useEffect(() => {
+    let active = true;
+    async function loadHealth() {
+      try {
+        const health = await api.getHealth();
+        if (active && health) {
+          setAiStatus({
+            mock_ai_mode: Boolean(health.mock_ai_mode),
+            gemini_configured: Boolean(health.gemini_configured),
+            ai_provider: health.ai_provider || (health.mock_ai_mode ? 'deterministic_mock' : 'google_gemini'),
+            gemini_model: health.gemini_model || null,
+          });
+        }
+      } catch {
+        // Backend might still be starting up
+      }
+    }
+    loadHealth();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
     async function loadUser() {
       if (token) {
         try {
           const userData = await api.getMe();
-          setUser(userData);
+          if (active) setUser(userData);
         } catch (err) {
           console.warn('Failed to load user with token, clearing token:', err);
-          logout();
+          if (active) {
+            localStorage.removeItem('finguard_token');
+            setToken(null);
+            setUser(null);
+          }
         }
       } else {
         // Auto-login with demo user by default for seamless evaluation
         try {
           const res = await api.login({ email: 'demo@finguard.ai', password: 'finguard2026' });
-          if (res?.access_token) {
+          if (active && res?.access_token) {
             localStorage.setItem('finguard_token', res.access_token);
             setToken(res.access_token);
             setUser(res.user);
           }
-        } catch (_) {
-          // Backend might be loading
+        } catch {
+          // Backend might be loading or offline
         }
       }
-      setLoading(false);
+      if (active) setLoading(false);
     }
     loadUser();
+    return () => {
+      active = false;
+    };
   }, [token]);
 
   const login = async (email, password) => {
@@ -74,20 +118,14 @@ export function AuthProvider({ children }) {
     return await login(creds.email, creds.password);
   };
 
-  const logout = () => {
-    sound.click();
-    localStorage.removeItem('finguard_token');
-    setToken(null);
-    setUser(null);
-  };
-
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, register, loginAsDemo, logout }}>
+    <AuthContext.Provider value={{ user, token, loading, aiStatus, login, register, loginAsDemo, logout }}>
       {children}
     </AuthContext.Provider>
   );
 }
 
+// oxlint-disable-next-line react/only-export-components
 export function useAuth() {
   const context = useContext(AuthContext);
   if (!context) throw new Error('useAuth must be used within an AuthProvider');

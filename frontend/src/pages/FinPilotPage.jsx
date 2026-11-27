@@ -1,22 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
-  Wallet, Plus, Trash2, TrendingUp, TrendingDown,
-  Target, Sparkles, Filter, Calendar, CreditCard, AlertCircle
+  Wallet, Plus, Trash2, TrendingUp
 } from 'lucide-react';
-import {
-  ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, AreaChart, Area
-} from 'recharts';
 import { api } from '../api/client';
 import { useAccessibility } from '../context/AccessibilityContext';
+import { useAuth } from '../context/AuthContext';
 import { sound } from '../utils/audioFeedback';
 
 export default function FinPilotPage() {
-  const { simplifiedMode, speakText } = useAccessibility();
+  const { token } = useAuth();
+  const { simplifiedMode } = useAccessibility();
   const [records, setRecords] = useState([]);
-  const [budgets, setBudgets] = useState([]);
   const [goals, setGoals] = useState([]);
   const [analytics, setAnalytics] = useState(null);
-  const [loading, setLoading] = useState(true);
 
   // Modal for new record
   const [showAddModal, setShowAddModal] = useState(false);
@@ -36,28 +32,45 @@ export default function FinPilotPage() {
   const [goalTarget, setGoalTarget] = useState('');
   const [goalCurrent, setGoalCurrent] = useState('');
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
+    if (!token) return;
     try {
-      const [recs, bgs, gls, an] = await Promise.all([
+      const [recs, gls, an] = await Promise.all([
         api.getFinancialRecords().catch(() => []),
-        api.getBudgets().catch(() => []),
         api.getSavingsGoals().catch(() => []),
         api.getFinanceAnalytics().catch(() => null)
       ]);
       setRecords(recs || []);
-      setBudgets(bgs || []);
       setGoals(gls || []);
       setAnalytics(an);
     } catch (err) {
       console.error(err);
-    } finally {
-      setLoading(false);
     }
-  };
+  }, [token]);
 
   useEffect(() => {
-    loadData();
-  }, []);
+    let active = true;
+    async function init() {
+      if (!token) return;
+      try {
+        const [recs, gls, an] = await Promise.all([
+          api.getFinancialRecords().catch(() => []),
+          api.getSavingsGoals().catch(() => []),
+          api.getFinanceAnalytics().catch(() => null)
+        ]);
+        if (!active) return;
+        setRecords(recs || []);
+        setGoals(gls || []);
+        setAnalytics(an);
+      } catch (err) {
+        console.error(err);
+      }
+    }
+    init();
+    return () => {
+      active = false;
+    };
+  }, [token]);
 
   const handleCreateRecord = async (e) => {
     e.preventDefault();
@@ -86,7 +99,7 @@ export default function FinPilotPage() {
     if (!budgetLimit || isNaN(budgetLimit)) return;
     sound.click();
     try {
-      const currentMonth = new Date().toISOString().slice(0, 7); // YYYY-MM
+      const currentMonth = new Date().toISOString().slice(0, 7);
       await api.createBudget({
         category: budgetCat,
         monthly_limit: parseFloat(budgetLimit),
@@ -99,6 +112,19 @@ export default function FinPilotPage() {
     } catch (err) {
       sound.error();
       alert('Error configuring budget: ' + err.message);
+    }
+  };
+
+  const handleDeleteBudget = async (id) => {
+    if (!id || !confirm('Delete this monthly budget?')) return;
+    sound.click();
+    try {
+      await api.deleteBudget(id);
+      sound.success();
+      await loadData();
+    } catch (err) {
+      sound.error();
+      alert('Error deleting budget: ' + err.message);
     }
   };
 
@@ -122,6 +148,33 @@ export default function FinPilotPage() {
     } catch (err) {
       sound.error();
       alert('Error creating savings goal: ' + err.message);
+    }
+  };
+
+  const handleDepositToGoal = async (goal, increment = 5000) => {
+    sound.click();
+    try {
+      await api.updateSavingsGoal(goal.id, {
+        current_amount: (goal.current_amount || 0) + increment,
+      });
+      sound.success();
+      await loadData();
+    } catch (err) {
+      sound.error();
+      alert('Error updating savings goal: ' + err.message);
+    }
+  };
+
+  const handleDeleteGoal = async (id) => {
+    if (!confirm('Delete this savings goal?')) return;
+    sound.click();
+    try {
+      await api.deleteSavingsGoal(id);
+      sound.success();
+      await loadData();
+    } catch (err) {
+      sound.error();
+      alert('Error deleting savings goal: ' + err.message);
     }
   };
 
@@ -206,7 +259,6 @@ export default function FinPilotPage() {
 
       {/* Budget Gauges & Savings Goals */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Budget Utilization Gauges */}
         <div className="p-6 rounded-3xl cream-card shadow-warm flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-4">
@@ -226,12 +278,25 @@ export default function FinPilotPage() {
             <div className="space-y-4">
               {analytics?.budget_utilization && analytics.budget_utilization.length > 0 ? (
                 analytics.budget_utilization.map((b, idx) => (
-                  <div key={idx} className="space-y-1.5">
+                  <div key={b.id || idx} className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold text-[#111827]">{b.category}</span>
-                      <span className="font-mono text-[#6B7280] font-semibold">
-                        ₹{b.spent.toLocaleString()} / ₹{b.limit.toLocaleString()} ({b.percentage}%)
+                      <span className="font-bold text-[#111827]">
+                        {b.category} {b.month ? <span className="text-[10px] text-[#6B7280] font-mono">({b.month})</span> : null}
                       </span>
+                      <div className="flex items-center space-x-2">
+                        <span className="font-mono text-[#6B7280] font-semibold">
+                          ₹{b.spent.toLocaleString()} / ₹{b.limit.toLocaleString()} ({b.percentage}%)
+                        </span>
+                        {b.id && (
+                          <button
+                            onClick={() => handleDeleteBudget(b.id)}
+                            className="p-1 rounded text-[#9CA3AF] hover:text-rose-600"
+                            title="Delete Budget"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
                     </div>
                     <div className="w-full h-2.5 rounded-full bg-[#F4EFE6] overflow-hidden border border-[#EAE3D2]">
                       <div
@@ -260,7 +325,6 @@ export default function FinPilotPage() {
           </div>
         </div>
 
-        {/* Savings Goals */}
         <div className="p-6 rounded-3xl cream-card shadow-warm flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-4">
@@ -280,12 +344,28 @@ export default function FinPilotPage() {
             <div className="space-y-4">
               {goals.length > 0 ? (
                 goals.map((g) => {
-                  const pct = Math.round((g.current_amount / g.target_amount) * 100);
+                  const pct = g.target_amount > 0 ? Math.round((g.current_amount / g.target_amount) * 100) : 0;
                   return (
                     <div key={g.id} className="p-3.5 rounded-2xl bg-[#FAF7F2] border border-[#EAE3D2] space-y-2">
                       <div className="flex items-center justify-between text-xs">
                         <span className="font-bold text-[#111827]">{g.title}</span>
-                        <span className="text-emerald-700 font-mono font-bold">{pct}%</span>
+                        <div className="flex items-center space-x-2">
+                          <span className="text-emerald-700 font-mono font-bold">{pct}%</span>
+                          <button
+                            onClick={() => handleDepositToGoal(g, 5000)}
+                            className="px-2 py-0.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-[10px] font-bold"
+                            title="Add ₹5,000 toward this savings goal"
+                          >
+                            +₹5k
+                          </button>
+                          <button
+                            onClick={() => handleDeleteGoal(g.id)}
+                            className="p-1 rounded text-[#9CA3AF] hover:text-rose-600"
+                            title="Delete Goal"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        </div>
                       </div>
                       <div className="w-full h-2 rounded-full bg-[#EAE3D2] overflow-hidden">
                         <div

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ShieldAlert, ArrowRight, Lock, Mail, User, Sparkles } from 'lucide-react';
+import { ShieldAlert, Lock, Mail, User, Sparkles } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { sound } from '../utils/audioFeedback';
 
@@ -49,7 +49,6 @@ export default function LoginPage({ onLoginSuccess, onBackToLanding }) {
   return (
     <div className="min-h-screen bg-[#FAF7F2] flex items-center justify-center p-4 selection:bg-emerald-500/20 selection:text-emerald-800 font-sans">
       <div className="w-full max-w-md cream-card rounded-3xl shadow-warm-lg p-6 sm:p-8 space-y-6">
-        {/* Brand */}
         <div className="text-center space-y-2">
           <div className="w-12 h-12 rounded-2xl bg-emerald-500 flex items-center justify-center mx-auto shadow-warm text-white">
             <ShieldAlert className="w-6 h-6" />
@@ -62,7 +61,6 @@ export default function LoginPage({ onLoginSuccess, onBackToLanding }) {
           </p>
         </div>
 
-        {/* Quick Demo Fill Buttons */}
         <div className="p-3.5 rounded-2xl bg-[#FAF7F2] border border-[#EAE3D2] space-y-2">
           <div className="flex items-center justify-between text-xs">
             <span className="font-bold text-emerald-700 flex items-center space-x-1">
@@ -96,7 +94,6 @@ export default function LoginPage({ onLoginSuccess, onBackToLanding }) {
           <div className="flex-grow border-t border-[#EAE3D2]"></div>
         </div>
 
-        {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-4 text-xs">
           {isRegister && (
             <div>

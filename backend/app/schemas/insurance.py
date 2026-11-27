@@ -1,6 +1,7 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from typing import Optional, List, Dict, Any
 from datetime import datetime
+
 
 class InsurancePolicyCreate(BaseModel):
     policy_number: str
@@ -15,7 +16,10 @@ class InsurancePolicyCreate(BaseModel):
     exclusions: Optional[List[str]] = []
     copay_percentage: Optional[float] = 0.0
 
+
 class InsurancePolicyResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     user_id: int
     policy_number: str
@@ -34,8 +38,6 @@ class InsurancePolicyResponse(BaseModel):
     simplified_summary: Optional[str]
     created_at: datetime
 
-    class Config:
-        from_attributes = True
 
 class InsuranceClaimCreate(BaseModel):
     policy_id: int
@@ -45,7 +47,10 @@ class InsuranceClaimCreate(BaseModel):
     incident_type: str
     description: str
 
+
 class InsuranceClaimResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     policy_id: int
     user_id: int
@@ -64,9 +69,12 @@ class InsuranceClaimResponse(BaseModel):
     updated_at: datetime
     policy: Optional[InsurancePolicyResponse] = None
 
-    class Config:
-        from_attributes = True
 
 class ClaimStatusUpdate(BaseModel):
     status: str
     ai_guidance_notes: Optional[str] = None
+
+
+class ClaimChecklistItemToggle(BaseModel):
+    item: str
+    submitted: bool

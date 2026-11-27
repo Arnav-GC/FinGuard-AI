@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AuthProvider, useAuth } from './context/AuthContext';
+import { AuthProvider } from './context/AuthContext';
 import { AccessibilityProvider } from './context/AccessibilityContext';
 
 import Navbar from './components/layout/Navbar';
@@ -18,15 +18,13 @@ import ClaimMatePage from './pages/ClaimMatePage';
 import AgentHubPage from './pages/AgentHubPage';
 import AboutPage from './pages/AboutPage';
 
-import { Bot, Sparkles } from 'lucide-react';
+import { Bot } from 'lucide-react';
 import { sound } from './utils/audioFeedback';
 
 function AppContent({ activePage, setActivePage }) {
-  const { user } = useAuth();
   const [isAssistantOpen, setIsAssistantOpen] = useState(false);
   const [isGuidedTourOpen, setIsGuidedTourOpen] = useState(false);
 
-  // If on landing or login page, render full screen without sidebar
   if (activePage === 'landing') {
     return (
       <LandingPage
@@ -48,7 +46,6 @@ function AppContent({ activePage, setActivePage }) {
 
   return (
     <div className="min-h-screen bg-[#FAF7F2] text-[#111827] flex flex-col font-sans selection:bg-emerald-500/20 selection:text-emerald-800">
-      {/* Navbar */}
       <Navbar
         activePage={activePage}
         setActivePage={setActivePage}
@@ -56,10 +53,8 @@ function AppContent({ activePage, setActivePage }) {
       />
 
       <div className="flex flex-1">
-        {/* Sidebar */}
         <Sidebar activePage={activePage} setActivePage={setActivePage} />
 
-        {/* Main Workspace Body */}
         <main className="flex-1 overflow-y-auto max-h-[calc(100vh-4rem)] bg-[#FAF7F2]">
           {activePage === 'dashboard' && (
             <DashboardPage
@@ -93,20 +88,17 @@ function AppContent({ activePage, setActivePage }) {
         <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
       </button>
 
-      {/* Slide-out Central Assistant Drawer */}
       <CentralAssistantDrawer
         isOpen={isAssistantOpen}
         onClose={() => setIsAssistantOpen(false)}
         activePage={activePage}
       />
 
-      {/* Guided Demo Walkthrough Modal for Judges */}
       <GuidedDemoModal
         isOpen={isGuidedTourOpen}
         onClose={() => setIsGuidedTourOpen(false)}
       />
 
-      {/* Accessibility Keyboard & Voice Shortcuts Help Modal */}
       <ShortcutsModal />
     </div>
   );

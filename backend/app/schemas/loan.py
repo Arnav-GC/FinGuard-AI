@@ -1,6 +1,7 @@
-from pydantic import BaseModel
-from typing import Optional, List, Dict, Any
+from pydantic import BaseModel, ConfigDict
+from typing import Optional, List, Dict, Any, Literal
 from datetime import datetime
+
 
 class LoanApplicationCreate(BaseModel):
     applicant_name: str
@@ -14,7 +15,10 @@ class LoanApplicationCreate(BaseModel):
     employment_type: Optional[str] = "Salaried"
     employer_name: Optional[str] = None
 
+
 class LoanDocumentResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     loan_application_id: int
     document_type: str
@@ -27,10 +31,10 @@ class LoanDocumentResponse(BaseModel):
     is_processed: bool
     created_at: datetime
 
-    class Config:
-        from_attributes = True
 
 class VerificationResultResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     loan_application_id: int
     check_name: str
@@ -39,10 +43,10 @@ class VerificationResultResponse(BaseModel):
     discrepancy_amount: Optional[float]
     created_at: datetime
 
-    class Config:
-        from_attributes = True
 
 class LoanApplicationResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     user_id: int
     application_number: str
@@ -69,9 +73,7 @@ class LoanApplicationResponse(BaseModel):
     documents: List[LoanDocumentResponse] = []
     verification_results: List[VerificationResultResponse] = []
 
-    class Config:
-        from_attributes = True
 
 class LoanStatusUpdate(BaseModel):
-    status: str # approved, rejected, needs_review, verified
+    status: Literal["approved", "rejected", "needs_review", "verified"]
     reviewer_notes: Optional[str] = None

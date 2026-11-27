@@ -1,19 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
-  ShieldAlert, AlertTriangle, CheckCircle2, XCircle,
-  Zap, Search, Filter, ShieldCheck, ArrowRight, Eye, RefreshCw, Plus
+  ShieldAlert, AlertTriangle, Zap, Plus
 } from 'lucide-react';
 import { api } from '../api/client';
 import { useAccessibility } from '../context/AccessibilityContext';
+import { useAuth } from '../context/AuthContext';
 import { sound } from '../utils/audioFeedback';
 
 export default function FraudShieldPage() {
-  const { simplifiedMode, speakText } = useAccessibility();
+  const { token } = useAuth();
+  const { simplifiedMode } = useAccessibility();
   const [transactions, setTransactions] = useState([]);
   const [alerts, setAlerts] = useState([]);
   const [filter, setFilter] = useState('all');
-  const [loading, setLoading] = useState(true);
-  const [selectedAlert, setSelectedAlert] = useState(null);
   const [simulating, setSimulating] = useState(false);
 
   // New Custom Transaction Modal
@@ -24,7 +23,8 @@ export default function FraudShieldPage() {
   const [location, setLocation] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
+    if (!token) return;
     try {
       const [txs, alts] = await Promise.all([
         api.getTransactions(),
@@ -34,14 +34,30 @@ export default function FraudShieldPage() {
       setAlerts(alts || []);
     } catch (err) {
       console.error(err);
-    } finally {
-      setLoading(false);
     }
-  };
+  }, [token]);
 
   useEffect(() => {
-    loadData();
-  }, []);
+    let active = true;
+    async function init() {
+      if (!token) return;
+      try {
+        const [txs, alts] = await Promise.all([
+          api.getTransactions(),
+          api.getFraudAlerts()
+        ]);
+        if (!active) return;
+        setTransactions(txs || []);
+        setAlerts(alts || []);
+      } catch (err) {
+        console.error(err);
+      }
+    }
+    init();
+    return () => {
+      active = false;
+    };
+  }, [token]);
 
   const handleCreateCustomTx = async (e) => {
     e.preventDefault();
@@ -97,13 +113,15 @@ export default function FraudShieldPage() {
         reviewer_notes: `Analyst marked transaction as ${resolutionStatus}.`
       });
       sound.success();
-      setSelectedAlert(null);
       await loadData();
     } catch (err) {
       sound.error();
       alert('Error resolving alert: ' + err.message);
     }
   };
+
+  const pendingAlerts = alerts.filter(a => a.status === 'pending');
+  const sortedAlerts = [...pendingAlerts, ...alerts.filter(a => a.status !== 'pending')];
 
   const filteredTransactions = transactions.filter((t) => {
     if (filter === 'flagged') return t.status === 'flagged';
@@ -163,13 +181,13 @@ export default function FraudShieldPage() {
           <p className="text-2xl font-black text-rose-600 font-mono">
             {transactions.filter(t => t.status === 'blocked').length}
           </p>
-          <span className="text-[10px] text-rose-600 font-bold mt-1 block">Score &gt; 80.0 Cutoff</span>
+          <span className="text-[10px] text-rose-600 font-bold mt-1 block">Score &gt;= 80.0 Cutoff</span>
         </div>
 
         <div className="p-5 rounded-2xl cream-card shadow-warm">
           <p className="text-[11px] text-[#6B7280] mb-1 font-semibold">Pending Investigations</p>
           <p className="text-2xl font-black text-amber-600 font-mono">
-            {alerts.filter(a => a.status === 'pending').length}
+            {pendingAlerts.length}
           </p>
           <span className="text-[10px] text-amber-700 font-bold mt-1 block">Under Analyst Review</span>
         </div>
@@ -181,27 +199,27 @@ export default function FraudShieldPage() {
         </div>
       </div>
 
-      {/* Active Alerts Panel */}
-      {alerts.length > 0 && (
+      {/* Active & Resolved Alerts Panel */}
+      {sortedAlerts.length > 0 && (
         <div className="p-6 rounded-3xl cream-card shadow-warm border-rose-200">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center space-x-2">
               <AlertTriangle className="w-5 h-5 text-rose-600" />
-              <h3 className="font-bold text-base text-[#111827]">Security Alerts Requiring Adjudication</h3>
+              <h3 className="font-bold text-base text-[#111827]">Security Alerts &amp; Adjudication</h3>
             </div>
             <span className="text-xs text-rose-600 font-bold font-mono px-2.5 py-0.5 rounded-full bg-rose-50 border border-rose-200">
-              {alerts.filter(a => a.status === 'pending').length} Pending
+              {pendingAlerts.length} Pending
             </span>
           </div>
 
           <div className="space-y-3">
-            {alerts.slice(0, 3).map((alert) => (
+            {sortedAlerts.slice(0, 6).map((alert) => (
               <div
                 key={alert.id}
                 className="p-4 rounded-2xl bg-[#FAF7F2] border border-[#EAE3D2] flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs"
               >
                 <div className="space-y-1">
-                  <div className="flex items-center space-x-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className={`px-2 py-0.5 rounded font-mono text-[10px] font-bold ${
                       alert.severity === 'critical' ? 'bg-rose-600 text-white' : 'bg-amber-400 text-[#111827]'
                     }`}>
@@ -209,32 +227,39 @@ export default function FraudShieldPage() {
                     </span>
                     <span className="font-mono text-[#6B7280] font-bold">Score: {alert.risk_score}/100</span>
                     <span className="font-mono text-[10px] text-[#9CA3AF]">{alert.rule_triggered}</span>
+                    {alert.status !== 'pending' && (
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 font-mono text-[10px] font-bold">
+                        {alert.status.replace('_', ' ').toUpperCase()}
+                      </span>
+                    )}
                   </div>
                   <p className="font-bold text-[#111827]">{alert.explanation}</p>
                   <p className="text-[11px] text-emerald-700 font-medium">Recommended Action: {alert.recommended_action}</p>
                 </div>
 
-                <div className="flex items-center space-x-2 shrink-0">
-                  <button
-                    onClick={() => handleResolveAlert(alert.id, 'false_positive')}
-                    className="px-3.5 py-1.5 rounded-xl bg-white hover:bg-[#F4EFE6] text-[#6B7280] text-xs border border-[#EAE3D2] font-semibold"
-                  >
-                    False Positive
-                  </button>
-                  <button
-                    onClick={() => handleResolveAlert(alert.id, 'confirmed_fraud')}
-                    className="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold"
-                  >
-                    Confirm &amp; Freeze Card
-                  </button>
-                </div>
+                {alert.status === 'pending' && (
+                  <div className="flex items-center space-x-2 shrink-0">
+                    <button
+                      onClick={() => handleResolveAlert(alert.id, 'false_positive')}
+                      className="px-3.5 py-1.5 rounded-xl bg-white hover:bg-[#F4EFE6] text-[#6B7280] text-xs border border-[#EAE3D2] font-semibold"
+                    >
+                      False Positive
+                    </button>
+                    <button
+                      onClick={() => handleResolveAlert(alert.id, 'confirmed_fraud')}
+                      className="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold"
+                    >
+                      Confirm &amp; Freeze Card
+                    </button>
+                  </div>
+                )}
               </div>
             ))}
           </div>
         </div>
       )}
 
-      {/* Transaction Ledger Feed with Risk Indicators */}
+      {/* Transaction Ledger Feed */}
       <div className="p-6 rounded-3xl cream-card shadow-warm">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div>
@@ -310,7 +335,7 @@ export default function FraudShieldPage() {
             </table>
           ) : (
             <div className="text-center text-[#9CA3AF] text-xs py-8">
-              No transactions matching the "{filter}" filter. Click "Test Custom Transaction" to run a scan.
+              No transactions matching the "{filter}" filter. Click "Test Custom Transaction" or "Simulate Scenarios" to run a scan.
             </div>
           )}
         </div>
@@ -397,7 +422,6 @@ export default function FraudShieldPage() {
         </div>
       )}
 
-      {/* Responsible AI Disclaimer */}
       <div className="p-4 rounded-2xl cream-card text-[11px] text-[#6B7280] leading-relaxed">
         <strong className="text-[#111827]">Responsible AI &amp; Security Disclosure:</strong> FraudShield demonstrates explainable heuristic scoring, dynamic Z-score variance computation against actual transaction histories, and multi-agent adjudication.
       </div>

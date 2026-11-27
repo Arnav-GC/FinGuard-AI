@@ -1,18 +1,22 @@
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, ConfigDict, EmailStr
 from typing import Optional
 from datetime import datetime
+
 
 class UserBase(BaseModel):
     email: EmailStr
     full_name: str
     role: Optional[str] = "user"
 
+
 class UserCreate(UserBase):
     password: str
+
 
 class UserLogin(BaseModel):
     email: EmailStr
     password: str
+
 
 class UserPreferenceUpdate(BaseModel):
     theme: Optional[str] = None
@@ -25,7 +29,10 @@ class UserPreferenceUpdate(BaseModel):
     tts_rate: Optional[str] = None
     demo_mode: Optional[bool] = None
 
+
 class UserPreferenceResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     theme: str
     high_contrast: bool
     font_scale: str
@@ -36,17 +43,15 @@ class UserPreferenceResponse(BaseModel):
     tts_rate: str
     demo_mode: bool
 
-    class Config:
-        from_attributes = True
 
 class UserResponse(UserBase):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     is_active: bool
     created_at: datetime
     preferences: Optional[UserPreferenceResponse] = None
 
-    class Config:
-        from_attributes = True
 
 class TokenResponse(BaseModel):
     access_token: str

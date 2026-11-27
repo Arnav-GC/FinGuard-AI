@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
-  FileText, Upload, CheckCircle2, AlertTriangle, XCircle,
-  Play, Plus, ArrowRight, ShieldCheck, UserCheck, Clock, Loader2, Sparkles
+  FileText, Upload, CheckCircle2, AlertTriangle,
+  Plus, Loader2, Sparkles
 } from 'lucide-react';
 import { api } from '../api/client';
 import { useAccessibility } from '../context/AccessibilityContext';
@@ -9,11 +9,10 @@ import { useAuth } from '../context/AuthContext';
 import { sound } from '../utils/audioFeedback';
 
 export default function LoanLensPage() {
-  const { user } = useAuth();
-  const { simplifiedMode, speakText } = useAccessibility();
+  const { user, token } = useAuth();
+  const { simplifiedMode } = useAccessibility();
   const [loans, setLoans] = useState([]);
   const [selectedLoan, setSelectedLoan] = useState(null);
-  const [loading, setLoading] = useState(true);
   const [verifying, setVerifying] = useState(false);
 
   // New Application Modal
@@ -29,24 +28,56 @@ export default function LoanLensPage() {
   const [uploadType, setUploadType] = useState('salary_slip');
   const [selectedFile, setSelectedFile] = useState(null);
   const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef(null);
 
-  const loadLoans = async () => {
+  const isReviewer = user?.role === 'reviewer' || user?.role === 'admin';
+
+  const loadLoans = useCallback(async () => {
+    if (!token) return;
     try {
       const data = await api.getLoanApplications();
-      setLoans(data || []);
-      if (data && data.length > 0 && !selectedLoan) {
-        setSelectedLoan(data[0]);
-      }
+      const list = data || [];
+      setLoans(list);
+      setSelectedLoan((prev) => {
+        if (!list.length) return null;
+        if (!prev) return list[0];
+        return list.find((l) => l.id === prev.id) || list[0];
+      });
     } catch (err) {
       console.error(err);
-    } finally {
-      setLoading(false);
     }
-  };
+  }, [token]);
 
   useEffect(() => {
-    loadLoans();
-  }, []);
+    let active = true;
+    async function init() {
+      if (!token) return;
+      try {
+        const data = await api.getLoanApplications();
+        if (!active) return;
+        const list = data || [];
+        setLoans(list);
+        setSelectedLoan((prev) => {
+          if (!list.length) return null;
+          if (!prev) return list[0];
+          return list.find((l) => l.id === prev.id) || list[0];
+        });
+      } catch (err) {
+        console.error(err);
+      }
+    }
+    init();
+    return () => {
+      active = false;
+    };
+  }, [token]);
+
+  const openCreateModal = () => {
+    if (!applicantName && user?.full_name) {
+      setApplicantName(user.full_name);
+    }
+    setShowCreateModal(true);
+  };
 
   const handleCreateLoan = async (e) => {
     e.preventDefault();
@@ -56,7 +87,7 @@ export default function LoanLensPage() {
         applicant_name: applicantName,
         loan_type: loanType,
         requested_amount: parseFloat(requestedAmount) || 0,
-        tenure_months: parseInt(tenureMonths) || 12,
+        tenure_months: parseInt(tenureMonths, 10) || 12,
         declared_monthly_income: parseFloat(monthlyIncome) || 0,
         current_existing_emis: parseFloat(existingEmis) || 0
       });
@@ -88,10 +119,10 @@ export default function LoanLensPage() {
       await api.uploadLoanDocument(selectedLoan.id, formData);
       sound.success();
       setSelectedFile(null);
-      // Refresh current loan
+      if (fileInputRef.current) fileInputRef.current.value = '';
       const updated = await api.getLoanApplication(selectedLoan.id);
       setSelectedLoan(updated);
-      loadLoans();
+      await loadLoans();
     } catch (err) {
       sound.error();
       alert('Upload error: ' + err.message);
@@ -108,7 +139,7 @@ export default function LoanLensPage() {
       const verified = await api.verifyLoanApplication(selectedLoan.id);
       sound.success();
       setSelectedLoan(verified);
-      loadLoans();
+      await loadLoans();
     } catch (err) {
       sound.error();
       alert('Verification pipeline error: ' + err.message);
@@ -127,7 +158,7 @@ export default function LoanLensPage() {
       });
       sound.success();
       setSelectedLoan(updated);
-      loadLoans();
+      await loadLoans();
     } catch (err) {
       sound.error();
       alert('Status update error: ' + err.message);
@@ -153,7 +184,7 @@ export default function LoanLensPage() {
         </div>
 
         <button
-          onClick={() => setShowCreateModal(true)}
+          onClick={openCreateModal}
           className="px-4 py-2.5 rounded-xl bg-[#111827] hover:bg-black text-white font-bold text-xs flex items-center space-x-2 shadow-sm transition-all"
         >
           <Plus className="w-4 h-4 text-emerald-400" />
@@ -161,46 +192,53 @@ export default function LoanLensPage() {
         </button>
       </div>
 
-      {/* Main Grid: Application List (Left) & Application Details (Right) */}
+      {/* Main Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column: Applications List */}
+        {/* Applications List */}
         <div className="space-y-3">
           <h3 className="font-bold text-xs text-[#6B7280] uppercase tracking-wider">Active Applications</h3>
-          {loans.map((app) => (
-            <div
-              key={app.id}
-              onClick={() => setSelectedLoan(app)}
-              className={`p-4 rounded-2xl border cursor-pointer transition-all ${
-                selectedLoan?.id === app.id
-                  ? 'bg-white border-[#111827] shadow-warm'
-                  : 'cream-card hover:border-[#BEB195]'
-              }`}
-            >
-              <div className="flex items-center justify-between text-xs mb-1.5">
-                <span className="font-mono font-bold text-emerald-700">{app.application_number}</span>
-                <span className={`px-2.5 py-0.5 rounded-full font-mono text-[10px] font-bold ${
-                  app.status === 'verified'
-                    ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                    : app.status === 'approved'
-                    ? 'bg-blue-100 text-blue-800 border border-blue-200'
-                    : 'bg-amber-100 text-amber-800 border border-amber-200'
-                }`}>
-                  {app.status.toUpperCase()}
-                </span>
-              </div>
-              <p className="font-bold text-[#111827] text-sm">{app.applicant_name}</p>
-              <div className="flex items-center justify-between mt-2 text-xs text-[#6B7280] font-mono">
-                <span className="font-bold text-[#111827]">₹{app.requested_amount.toLocaleString()}</span>
-                <span>Tier: {app.credit_risk_tier}</span>
-              </div>
+          {loans.length === 0 ? (
+            <div className="p-6 rounded-2xl cream-card text-center text-xs text-[#9CA3AF]">
+              No loan applications yet. Click "New Loan Application" to start.
             </div>
-          ))}
+          ) : (
+            loans.map((app) => (
+              <div
+                key={app.id}
+                onClick={() => setSelectedLoan(app)}
+                className={`p-4 rounded-2xl border cursor-pointer transition-all ${
+                  selectedLoan?.id === app.id
+                    ? 'bg-white border-[#111827] shadow-warm'
+                    : 'cream-card hover:border-[#BEB195]'
+                }`}
+              >
+                <div className="flex items-center justify-between text-xs mb-1.5">
+                  <span className="font-mono font-bold text-emerald-700">{app.application_number}</span>
+                  <span className={`px-2.5 py-0.5 rounded-full font-mono text-[10px] font-bold ${
+                    app.status === 'verified'
+                      ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                      : app.status === 'approved'
+                      ? 'bg-blue-100 text-blue-800 border border-blue-200'
+                      : app.status === 'rejected'
+                      ? 'bg-rose-100 text-rose-800 border border-rose-200'
+                      : 'bg-amber-100 text-amber-800 border border-amber-200'
+                  }`}>
+                    {app.status.toUpperCase()}
+                  </span>
+                </div>
+                <p className="font-bold text-[#111827] text-sm">{app.applicant_name}</p>
+                <div className="flex items-center justify-between mt-2 text-xs text-[#6B7280] font-mono">
+                  <span className="font-bold text-[#111827]">₹{app.requested_amount.toLocaleString()}</span>
+                  <span>Tier: {app.credit_risk_tier}</span>
+                </div>
+              </div>
+            ))
+          )}
         </div>
 
-        {/* Right Column: Detailed Application View */}
+        {/* Detailed Application View */}
         {selectedLoan && (
           <div className="lg:col-span-2 space-y-6">
-            {/* Top Details Box */}
             <div className="p-6 rounded-3xl cream-card shadow-warm space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#EAE3D2] pb-4">
                 <div>
@@ -211,7 +249,6 @@ export default function LoanLensPage() {
                   <h2 className="text-xl font-black text-[#111827] mt-1">{selectedLoan.applicant_name}</h2>
                 </div>
 
-                {/* Trigger Verification Button */}
                 <button
                   onClick={handleTriggerAgentVerification}
                   disabled={verifying}
@@ -231,7 +268,6 @@ export default function LoanLensPage() {
                 </button>
               </div>
 
-              {/* Metrics Row */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div className="p-3.5 rounded-2xl bg-[#FAF7F2] border border-[#EAE3D2] text-xs">
                   <span className="text-[#6B7280] block text-[10px] font-semibold">Requested Loan</span>
@@ -251,7 +287,6 @@ export default function LoanLensPage() {
                 </div>
               </div>
 
-              {/* AI Summary Banner */}
               {selectedLoan.ai_summary && (
                 <div className="p-4 rounded-2xl bg-[#FAF7F2] border border-[#EAE3D2] text-xs text-[#374151] leading-relaxed">
                   <span className="font-bold text-[#111827] block mb-1">AI Underwriting Synthesis:</span>
@@ -270,7 +305,6 @@ export default function LoanLensPage() {
                 <span className="text-xs font-mono font-bold text-[#6B7280]">{selectedLoan.documents?.length || 0} Ingested</span>
               </div>
 
-              {/* Upload Form */}
               <form onSubmit={handleUploadDocument} className="p-4 rounded-2xl bg-[#FAF7F2] border border-[#EAE3D2] flex flex-col sm:flex-row sm:items-center gap-3 text-xs">
                 <select
                   value={uploadType}
@@ -284,8 +318,10 @@ export default function LoanLensPage() {
                 </select>
 
                 <input
+                  ref={fileInputRef}
                   type="file"
-                  onChange={(e) => setSelectedFile(e.target.files[0])}
+                  accept=".pdf,.png,.jpg,.jpeg,.txt"
+                  onChange={(e) => setSelectedFile(e.target.files[0] || null)}
                   className="text-xs text-[#6B7280] file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#111827] file:text-white hover:file:bg-black cursor-pointer"
                 />
 
@@ -299,7 +335,6 @@ export default function LoanLensPage() {
                 </button>
               </form>
 
-              {/* Uploaded Documents List */}
               <div className="space-y-3">
                 {(selectedLoan.documents || []).map((doc) => (
                   <div key={doc.id} className="p-4 rounded-2xl bg-[#FAF7F2] border border-[#EAE3D2] text-xs space-y-2">
@@ -312,7 +347,6 @@ export default function LoanLensPage() {
                       <span className="text-[10px] font-mono font-bold text-emerald-700">OCR Confidence: {Math.round(doc.ocr_confidence * 100)}%</span>
                     </div>
 
-                    {/* Extracted Fields */}
                     {doc.extracted_fields && Object.keys(doc.extracted_fields).length > 0 && (
                       <div className="p-3 rounded-xl bg-white border border-[#EAE3D2] font-mono text-[11px] text-[#374151]">
                         <span className="text-[10px] font-bold text-emerald-800 block mb-1">PARSED FIELDS:</span>
@@ -356,28 +390,32 @@ export default function LoanLensPage() {
               {/* Human-in-the-Loop Reviewer Decision Bar */}
               <div className="mt-5 pt-4 border-t border-[#EAE3D2] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <span className="text-xs text-[#6B7280]">
-                  Human-in-the-Loop: Reviewer sign-off required for final sanctioning.
+                  {isReviewer
+                    ? 'Human-in-the-Loop: Reviewer sign-off required for final sanctioning.'
+                    : 'Human-in-the-Loop: Switch to "Reviewer View" in the top bar to sanction or reject applications.'}
                 </span>
-                <div className="flex items-center space-x-2">
-                  <button
-                    onClick={() => handleReviewerDecision('rejected')}
-                    className="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold border border-rose-200"
-                  >
-                    Reject Loan
-                  </button>
-                  <button
-                    onClick={() => handleReviewerDecision('needs_review')}
-                    className="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold border border-amber-200"
-                  >
-                    Request Info
-                  </button>
-                  <button
-                    onClick={() => handleReviewerDecision('approved')}
-                    className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow-sm"
-                  >
-                    Sanction Loan
-                  </button>
-                </div>
+                {isReviewer && (
+                  <div className="flex items-center space-x-2">
+                    <button
+                      onClick={() => handleReviewerDecision('rejected')}
+                      className="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold border border-rose-200"
+                    >
+                      Reject Loan
+                    </button>
+                    <button
+                      onClick={() => handleReviewerDecision('needs_review')}
+                      className="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold border border-amber-200"
+                    >
+                      Request Info
+                    </button>
+                    <button
+                      onClick={() => handleReviewerDecision('approved')}
+                      className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow-sm"
+                    >
+                      Sanction Loan
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           </div>

@@ -1,23 +1,26 @@
 import React, { useState } from 'react';
 import {
-  Bot, X, Send, Sparkles, Volume2, CheckCircle2,
-  Cpu, ArrowRight, CornerDownLeft, Loader2
+  Bot, X, Send, Sparkles, Volume2, Cpu, Loader2
 } from 'lucide-react';
 import { api } from '../../api/client';
 import { useAccessibility } from '../../context/AccessibilityContext';
+import { useAuth } from '../../context/AuthContext';
 import { sound } from '../../utils/audioFeedback';
 
 export default function CentralAssistantDrawer({ isOpen, onClose, activePage }) {
+  const { aiStatus } = useAuth();
   const { speakText, isSpeaking, stopSpeaking } = useAccessibility();
   const [prompt, setPrompt] = useState('');
   const [loading, setLoading] = useState(false);
   const [messages, setMessages] = useState([
     {
       sender: 'orchestrator',
-      text: 'Hello, I am the Central Multi-Agent Orchestrator for FinGuard AI. I coordinate between FinPilot, FraudShield, LoanLens, ClaimMate, and OmniAccess to execute real financial tools. How can our agents assist you today?',
+      text: 'Hello, I am the Central Multi-Agent Orchestrator for FinGuard AI. I coordinate between FinPilot, FraudShield, LoanLens, ClaimMate, and OmniAccess using your real database records and deterministic backend tools. How can I assist you today?',
       tools: [],
       participating_agents: ['Central Orchestrator Agent'],
-      plain: 'Hello! I am your AI financial assistant. Ask me to check fraud, verify loans, analyze spending, or explain insurance terms.'
+      plain: 'Hello! I am your financial assistant. Ask me to check fraud, verify loans, analyze spending, or explain insurance terms.',
+      ai_mode: null,
+      ai_notice: null,
     }
   ]);
 
@@ -43,7 +46,10 @@ export default function CentralAssistantDrawer({ isOpen, onClose, activePage }) 
         tools: resp.tools_executed || [],
         participating_agents: resp.participating_agents || [],
         plain: resp.plain_language_explanation,
-        structured: resp.structured_data
+        structured: resp.structured_data,
+        ai_mode: resp.ai_mode || 'mock',
+        ai_model: resp.ai_model,
+        ai_notice: resp.ai_notice,
       };
 
       setMessages((prev) => [...prev, orchMsg]);
@@ -54,9 +60,11 @@ export default function CentralAssistantDrawer({ isOpen, onClose, activePage }) 
         ...prev,
         {
           sender: 'orchestrator',
-          text: `Processing notice: ${err.message}. Central Orchestrator fallback active.`,
+          text: `Request failed: ${err.message}. Verify the backend server is running and you are signed in.`,
           tools: [],
-          participating_agents: ['Central Orchestrator Agent']
+          participating_agents: ['Central Orchestrator Agent'],
+          ai_mode: 'mock',
+          ai_notice: 'Error state — no AI model executed.',
         }
       ]);
     } finally {
@@ -67,7 +75,7 @@ export default function CentralAssistantDrawer({ isOpen, onClose, activePage }) 
   const sampleQueries = [
     'Why was my transaction at Lagos Crypto Exchange blocked?',
     'Audit my monthly spending and budget utilization',
-    'Verify my loan application LN-2026-9841',
+    'Verify my latest loan application',
     'Explain my health insurance coverage and exclusions in plain English'
   ];
 
@@ -82,8 +90,21 @@ export default function CentralAssistantDrawer({ isOpen, onClose, activePage }) 
             <Bot className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="font-extrabold text-sm text-[#111827]">Central AI Orchestrator</h3>
-            <p className="text-[11px] text-[#6B7280]">Coordinating 6 Specialized Agents</p>
+            <div className="flex items-center space-x-2">
+              <h3 className="font-extrabold text-sm text-[#111827]">Central AI Orchestrator</h3>
+              <span className={`text-[9px] px-2 py-0.5 rounded-full font-mono font-bold border ${
+                aiStatus?.mock_ai_mode
+                  ? 'bg-amber-100 text-amber-800 border-amber-200'
+                  : 'bg-emerald-100 text-emerald-800 border-emerald-200'
+              }`}>
+                {aiStatus?.mock_ai_mode ? 'MOCK MODE' : 'GEMINI LIVE'}
+              </span>
+            </div>
+            <p className="text-[11px] text-[#6B7280]">
+              {aiStatus?.mock_ai_mode
+                ? 'Deterministic backend tools + offline mock summary'
+                : `Coordinating 6 agents via ${aiStatus?.gemini_model || 'Gemini'}`}
+            </p>
           </div>
         </div>
         <button
@@ -111,9 +132,17 @@ export default function CentralAssistantDrawer({ isOpen, onClose, activePage }) 
               {/* Agent Badge & TTS Button */}
               {m.sender === 'orchestrator' && (
                 <div className="flex items-center justify-between mb-2 pb-2 border-b border-[#F4EFE6]">
-                  <div className="flex items-center space-x-1.5 text-[10px] text-emerald-700 font-bold">
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span>Agent Response</span>
+                  <div className="flex items-center space-x-1.5 text-[10px] font-bold">
+                    <Sparkles className={`w-3.5 h-3.5 ${m.ai_mode === 'gemini' ? 'text-emerald-600' : 'text-amber-600'}`} />
+                    <span className={m.ai_mode === 'gemini' ? 'text-emerald-700' : 'text-amber-800'}>
+                      {m.ai_mode === 'gemini'
+                        ? `Google Gemini (${m.ai_model || 'Live'})`
+                        : m.ai_mode === 'fallback_mock'
+                        ? 'Fallback Mock (Gemini Unavailable)'
+                        : m.ai_mode === 'mock'
+                        ? 'Offline Mock + Backend Tools'
+                        : 'Orchestrator Ready'}
+                    </span>
                   </div>
                   <button
                     onClick={() => (isSpeaking ? stopSpeaking() : speakText(m.plain || m.text))}
@@ -126,6 +155,10 @@ export default function CentralAssistantDrawer({ isOpen, onClose, activePage }) 
               )}
 
               <p className="leading-relaxed whitespace-pre-wrap">{m.text}</p>
+
+              {m.ai_notice && (
+                <p className="mt-1.5 text-[10px] text-[#6B7280] font-mono">{m.ai_notice}</p>
+              )}
 
               {/* Plain Language Box (OmniAccess) */}
               {m.plain && m.plain !== m.text && (

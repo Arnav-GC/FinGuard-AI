@@ -24,21 +24,22 @@ except Exception as e:
 app = FastAPI(
     title=settings.PROJECT_NAME,
     version=settings.VERSION,
-    description="FinGuard AI — Enterprise Agentic AI Financial Intelligence Platform for BFSI"
+    description="FinGuard AI — Enterprise Agentic AI Financial Intelligence Platform for BFSI",
 )
 
-# CORS configuration for Vite frontend
+# Explicit origin allowlist for credentialed requests from the Vite frontend
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=settings.cors_origins_list,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 # Mount uploads directory for static document previews
-os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
-app.mount("/uploads", StaticFiles(directory=settings.UPLOAD_DIR), name="uploads")
+upload_dir = settings.resolved_upload_dir
+os.makedirs(upload_dir, exist_ok=True)
+app.mount("/uploads", StaticFiles(directory=upload_dir), name="uploads")
 
 # Include Routers
 app.include_router(auth.router, prefix=settings.API_V1_STR)
@@ -49,6 +50,7 @@ app.include_router(insurance.router, prefix=settings.API_V1_STR)
 app.include_router(agents.router, prefix=settings.API_V1_STR)
 app.include_router(accessibility.router, prefix=settings.API_V1_STR)
 app.include_router(demo.router, prefix=settings.API_V1_STR)
+
 
 @app.get("/")
 def root():
@@ -61,16 +63,22 @@ def root():
             "FraudShield (Fraud Detection)",
             "LoanLens (Loan Processing)",
             "ClaimMate (Insurance Claims)",
-            "OmniAccess (Universal Accessibility)"
+            "OmniAccess (Universal Accessibility)",
         ],
         "multi_agent_orchestration": "active",
-        "docs_url": "/docs"
+        "mock_ai_mode": settings.effective_mock_ai_mode,
+        "ai_provider": "deterministic_mock" if settings.effective_mock_ai_mode else "google_gemini",
+        "docs_url": "/docs",
     }
+
 
 @app.get("/api/health")
 def health_check():
     return {
         "status": "healthy",
-        "mock_ai_mode": settings.MOCK_AI_MODE,
-        "database": "connected"
+        "mock_ai_mode": settings.effective_mock_ai_mode,
+        "gemini_configured": settings.gemini_configured,
+        "ai_provider": "deterministic_mock" if settings.effective_mock_ai_mode else "google_gemini",
+        "gemini_model": settings.GEMINI_MODEL if not settings.effective_mock_ai_mode else None,
+        "database": "connected",
     }

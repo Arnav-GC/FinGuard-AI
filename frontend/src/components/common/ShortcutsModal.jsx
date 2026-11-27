@@ -1,5 +1,5 @@
 import React from 'react';
-import { HelpCircle, X, Keyboard, Mic, Eye, Sparkles, Volume2 } from 'lucide-react';
+import { HelpCircle, X, Keyboard, Mic, Eye, Sparkles } from 'lucide-react';
 import { useAccessibility } from '../../context/AccessibilityContext';
 
 export default function ShortcutsModal() {
