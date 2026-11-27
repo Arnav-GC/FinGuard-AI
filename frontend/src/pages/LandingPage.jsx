@@ -324,7 +324,7 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
               </div>
 
               <div className="relative">
-                <div className="hidden sm:flex absolute -left-16 top-6 flex-col space-y-2 z-20">
+                <div className="hidden sm:flex absolute -left-20 xl:-left-24 top-6 flex-col space-y-2 z-20">
                   <div className="p-2.5 rounded-xl bg-[#111827] text-white shadow-lg space-y-1.5 w-24">
                     <span className="text-[8px] font-bold text-[#9CA3AF] uppercase block">Cash Flow</span>
                     <div className="flex items-end justify-between h-8 px-1">
