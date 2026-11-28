@@ -1,3 +1,5 @@
+import { handleStandaloneFallback } from './standaloneFallback';
+
 const BASE_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api';
 
 export async function apiRequest(endpoint, options = {}) {
@@ -31,6 +33,10 @@ export async function apiRequest(endpoint, options = {}) {
     }
     return await response.json();
   } catch (err) {
+    // Only fall back to standalone browser engine on true network/unreachable errors (e.g. static GitHub Pages host)
+    if (err instanceof TypeError || (err.message && err.message.toLowerCase().includes('failed to fetch'))) {
+      return handleStandaloneFallback(endpoint, options);
+    }
     console.error(`API Error on ${endpoint}:`, err);
     throw err;
   }
