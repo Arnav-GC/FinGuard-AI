@@ -41,6 +41,7 @@ yarn-error.log*
 *.sqlite3
 finguard.db
 backend/finguard.db
+backend/users_registry.xlsx
 .env
 backend/.env
 

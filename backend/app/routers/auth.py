@@ -13,6 +13,9 @@ from app.schemas.auth import (
     UserCreate, UserLogin, UserResponse, TokenResponse,
     UserPreferenceUpdate, UserPreferenceResponse
 )
+from app.services.user_excel_store import (
+    find_user_in_excel, append_user_to_excel, verify_login_against_excel
+)
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -73,14 +76,19 @@ def require_reviewer(current_user: User = Depends(get_current_user)) -> User:
 
 @router.post("/register", response_model=TokenResponse)
 def register(user_in: UserCreate, db: Session = Depends(get_db)):
-    existing = db.query(User).filter(User.email == user_in.email).first()
-    if existing:
+    clean_email = (user_in.email or "").strip().lower()
+    existing_sql = db.query(User).filter(User.email == clean_email).first()
+    existing_excel = find_user_in_excel(clean_email)
+    if existing_sql or existing_excel:
         raise HTTPException(status_code=400, detail="User with this email already exists")
 
     hashed = get_password_hash(user_in.password)
+    # Record registration details in Excel registry sheet
+    append_user_to_excel(user_in.full_name, clean_email, hashed, role="user")
+
     # Public self-registration always assigns standard 'user' role to prevent privilege escalation
     user = User(
-        email=user_in.email,
+        email=clean_email,
         hashed_password=hashed,
         full_name=user_in.full_name,
         role="user",
@@ -110,9 +118,31 @@ def register(user_in: UserCreate, db: Session = Depends(get_db)):
 
 @router.post("/login", response_model=TokenResponse)
 def login(login_in: UserLogin, db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.email == login_in.email).first()
-    if not user or not verify_password(login_in.password, user.hashed_password):
-        raise HTTPException(status_code=400, detail="Incorrect email or password")
+    clean_email = (login_in.email or "").strip().lower()
+
+    # 1. Compare credentials against users_registry.xlsx
+    excel_record = verify_login_against_excel(clean_email, login_in.password)
+    if excel_record:
+        user = db.query(User).filter(User.email == clean_email).first()
+        if not user:
+            # Sync Excel-registered user into SQLite if missing
+            user = User(
+                email=clean_email,
+                hashed_password=excel_record["password_hash"],
+                full_name=excel_record["full_name"],
+                role=excel_record["role"] or "user",
+            )
+            db.add(user)
+            db.commit()
+            db.refresh(user)
+            db.add(UserPreference(user_id=user.id, theme="light"))
+            db.commit()
+    else:
+        # 2. Fallback check if account exists in SQLite (e.g. demo accounts) and sync to Excel
+        user = db.query(User).filter(User.email == clean_email).first()
+        if not user or not verify_password(login_in.password, user.hashed_password):
+            raise HTTPException(status_code=400, detail="Incorrect email or password")
+        append_user_to_excel(user.full_name, user.email, user.hashed_password, role=user.role)
 
     token = create_access_token({"sub": str(user.id), "email": user.email, "role": user.role})
     return {"access_token": token, "token_type": "bearer", "user": user}

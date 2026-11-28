@@ -8,7 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import { sound } from '../utils/audioFeedback';
 
 export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage }) {
-  const { user, token, loading: authLoading, aiStatus } = useAuth();
+  const { user, token, loading: authLoading, aiStatus, logout } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
   const [analytics, setAnalytics] = useState(null);
   const [records, setRecords] = useState([]);
@@ -166,6 +166,12 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
                 <span>Command Center</span>
                 <ArrowRight className="w-3.5 h-3.5 text-emerald-400" />
               </button>
+              <button
+                onClick={logout}
+                className="px-3 py-2.5 rounded-xl bg-[#F4EFE6] hover:bg-[#EAE3D2] text-[#111827] text-xs font-semibold border border-[#EAE3D2] transition-all"
+              >
+                Sign Out
+              </button>
             </div>
           ) : (
             <>
@@ -176,13 +182,10 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
                 Login
               </button>
               <button
-                onClick={() => {
-                  sound.success();
-                  onEnterDemo();
-                }}
+                onClick={() => navigateTo('login')}
                 className="px-5 py-2.5 rounded-xl bg-[#111827] hover:bg-black text-white text-xs font-bold transition-all shadow-sm flex items-center space-x-1.5"
               >
-                <span>Launch Platform</span>
+                <span>Sign Up / Launch</span>
               </button>
             </>
           )}

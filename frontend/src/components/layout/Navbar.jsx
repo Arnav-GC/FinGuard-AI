@@ -8,7 +8,7 @@ import { api } from '../../api/client';
 import { sound } from '../../utils/audioFeedback';
 
 export default function Navbar({ activePage, setActivePage, onStartGuidedTour }) {
-  const { user, token, aiStatus, loginAsDemo } = useAuth();
+  const { user, token, aiStatus, loginAsDemo, logout } = useAuth();
   const { isListening, toggleListening, transcript } = useAccessibility();
   const [notifications, setNotifications] = useState([]);
   const [showNotifMenu, setShowNotifMenu] = useState(false);
@@ -191,6 +191,16 @@ export default function Navbar({ activePage, setActivePage, onStartGuidedTour })
             title="Toggle between Applicant and Chief Underwriter reviewer view"
           >
             {user?.role === 'reviewer' ? 'Applicant View' : 'Reviewer View'}
+          </button>
+          <button
+            onClick={() => {
+              logout();
+              setActivePage('login');
+            }}
+            className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-semibold transition-all"
+            title="Sign out of current account"
+          >
+            Sign Out
           </button>
         </div>
       </div>

@@ -16,6 +16,7 @@ from app.routers import demo
 from app.services.fraud_engine import FraudEngine
 from app.agents.tools import registry
 from app.agents.llm_client import llm_client
+from app.services import user_excel_store
 
 
 @pytest.fixture()
@@ -38,8 +39,9 @@ def isolated_client(tmp_path):
     test_uploads = tmp_path / "uploads"
     test_uploads.mkdir(parents=True, exist_ok=True)
 
+    test_excel = tmp_path / "users_registry.xlsx"
     app.dependency_overrides[get_db] = override_get_db
-    with patch.object(settings, "UPLOAD_DIR", str(test_uploads)):
+    with patch.object(settings, "UPLOAD_DIR", str(test_uploads)), patch.object(user_excel_store, "EXCEL_FILE_PATH", test_excel):
         with TestClient(app) as c:
             yield c
     app.dependency_overrides.clear()
@@ -288,45 +290,46 @@ def test_claimmate_admissibility_and_checklist_toggle(isolated_client: TestClien
 
 
 def test_omniaccess_and_orchestrator_mock_honesty(isolated_client: TestClient):
-    headers = _login_headers(isolated_client)
+    with patch.object(settings, "MOCK_AI_MODE", True):
+        headers = _login_headers(isolated_client)
 
-    simp = isolated_client.post(
-        "/api/accessibility/simplify",
-        json={"text": "Your FOIR is 34% and copay is zero."},
-    )
-    assert simp.status_code == 200
-    assert "percentage of salary spent on loan installments" in simp.json()["simplified_text"]
+        simp = isolated_client.post(
+            "/api/accessibility/simplify",
+            json={"text": "Your FOIR is 34% and copay is zero."},
+        )
+        assert simp.status_code == 200
+        assert "percentage of salary spent on loan installments" in simp.json()["simplified_text"]
 
-    wcag = isolated_client.get("/api/accessibility/wcag-status")
-    assert wcag.status_code == 200
-    assert wcag.json()["standard"] == "WCAG 2.2 AA"
+        wcag = isolated_client.get("/api/accessibility/wcag-status")
+        assert wcag.status_code == 200
+        assert wcag.json()["standard"] == "WCAG 2.2 AA"
 
-    chat = isolated_client.post(
-        "/api/agents/chat",
-        json={"prompt": "Audit my monthly spending and budget utilization", "context_module": "finpilot"},
-        headers=headers,
-    )
-    assert chat.status_code == 200
-    body = chat.json()
-    assert body["ai_mode"] == "mock"
-    assert body["ai_provider"] == "deterministic_mock"
-    assert "audit_finances" in body["tools_executed"]
+        chat = isolated_client.post(
+            "/api/agents/chat",
+            json={"prompt": "Audit my monthly spending and budget utilization", "context_module": "finpilot"},
+            headers=headers,
+        )
+        assert chat.status_code == 200
+        body = chat.json()
+        assert body["ai_mode"] == "mock"
+        assert body["ai_provider"] == "deterministic_mock"
+        assert "audit_finances" in body["tools_executed"]
 
-    # Cross-module prompt routing should follow explicit user intent even when initiated from another tab
-    cross_chat = isolated_client.post(
-        "/api/agents/chat",
-        json={"prompt": "Audit my monthly spending and budget utilization", "context_module": "claimmate"},
-        headers=headers,
-    )
-    assert cross_chat.status_code == 200
-    cross_body = cross_chat.json()
-    assert cross_body["primary_agent"] == "Financial Agent"
-    assert "audit_finances" in cross_body["tools_executed"]
+        # Cross-module prompt routing should follow explicit user intent even when initiated from another tab
+        cross_chat = isolated_client.post(
+            "/api/agents/chat",
+            json={"prompt": "Audit my monthly spending and budget utilization", "context_module": "claimmate"},
+            headers=headers,
+        )
+        assert cross_chat.status_code == 200
+        cross_body = cross_chat.json()
+        assert cross_body["primary_agent"] == "Financial Agent"
+        assert "audit_finances" in cross_body["tools_executed"]
 
-    for step_id in (1, 2, 3, 4):
-        step_res = isolated_client.post(f"/api/demo/guided-step?step_id={step_id}", headers=headers)
-        assert step_res.status_code == 200
-        step_body = step_res.json()
-        assert step_body["step"] == step_id
-        assert step_body["ai_mode"] == "mock"
+        for step_id in (1, 2, 3, 4):
+            step_res = isolated_client.post(f"/api/demo/guided-step?step_id={step_id}", headers=headers)
+            assert step_res.status_code == 200
+            step_body = step_res.json()
+            assert step_body["step"] == step_id
+            assert step_body["ai_mode"] == "mock"
         assert step_body["ai_provider"] == "deterministic_mock"

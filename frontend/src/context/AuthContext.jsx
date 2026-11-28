@@ -61,17 +61,7 @@ export function AuthProvider({ children }) {
           }
         }
       } else {
-        // Auto-login with demo user by default for seamless evaluation
-        try {
-          const res = await api.login({ email: 'demo@finguard.ai', password: 'finguard2026' });
-          if (active && res?.access_token) {
-            localStorage.setItem('finguard_token', res.access_token);
-            setToken(res.access_token);
-            setUser(res.user);
-          }
-        } catch {
-          // Backend might be loading or offline
-        }
+        if (active) setUser(null);
       }
       if (active) setLoading(false);
     }
