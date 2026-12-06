@@ -109,6 +109,7 @@ export default function CentralAssistantDrawer({ isOpen, onClose, activePage }) 
         </div>
         <button
           onClick={onClose}
+          aria-label="Close AI Assistant"
           className="p-1.5 rounded-lg text-[#6B7280] hover:text-[#111827] hover:bg-[#F4EFE6]"
         >
           <X className="w-5 h-5" />
@@ -236,6 +237,7 @@ export default function CentralAssistantDrawer({ isOpen, onClose, activePage }) 
           />
           <button
             type="submit"
+            aria-label="Send message"
             disabled={loading || !prompt.trim()}
             className="p-2.5 rounded-xl bg-[#111827] hover:bg-black text-white disabled:opacity-50 transition-all shadow-sm"
           >

@@ -68,26 +68,13 @@ export default function DashboardPage({ setActivePage, onOpenAssistant, onStartG
       <div className="relative overflow-hidden rounded-3xl p-6 sm:p-8 cream-card shadow-warm">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <div className="flex flex-wrap items-center gap-2 mb-2">
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold font-mono tracking-wider bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center space-x-1">
-                <Sparkles className="w-3 h-3 text-emerald-600" />
-                <span>ENTERPRISE BFSI AI PLATFORM</span>
-              </span>
-              <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold font-mono border ${
-                aiStatus?.mock_ai_mode
-                  ? 'bg-amber-100 text-amber-800 border-amber-200'
-                  : 'bg-emerald-100 text-emerald-800 border-emerald-200'
-              }`}>
-                {aiStatus?.mock_ai_mode ? 'MOCK AI MODE (OFFLINE DEMO)' : `GEMINI AI: ${aiStatus?.gemini_model || 'ACTIVE'}`}
-              </span>
-            </div>
             <h1 className="text-2xl sm:text-3xl font-black text-[#111827] tracking-tight">
-              FinGuard AI Intelligence Command Center
+              FinGuard Overview
             </h1>
             <p className="text-xs sm:text-sm text-[#4B5563] mt-1 max-w-2xl leading-relaxed">
               {simplifiedMode
-                ? 'Welcome! This dashboard shows your money, checks for fraudulent activity, tracks loans, and manages insurance claims using cooperating AI agents.'
-                : 'Unified BFSI orchestrator combining 5 specialized AI systems with real backend tools, deterministic rule-engines, and accessible cognitive computing.'}
+                ? 'Welcome! This dashboard shows your money, checks for fraudulent activity, tracks loans, and manages insurance claims.'
+                : 'Your unified finance team: track spending and savings, catch unusual transactions, analyze loan PDFs, and review insurance claims.'}
             </p>
           </div>
 
@@ -97,14 +84,7 @@ export default function DashboardPage({ setActivePage, onOpenAssistant, onStartG
               className="px-4 py-2.5 rounded-xl bg-[#111827] hover:bg-black text-white text-xs font-bold shadow-sm transition-all flex items-center space-x-2"
             >
               <Zap className="w-4 h-4 text-emerald-400" />
-              <span>Workflow Tour</span>
-            </button>
-            <button
-              onClick={onOpenAssistant}
-              className="px-4 py-2.5 rounded-xl bg-white hover:bg-[#F4EFE6] border border-[#EAE3D2] text-[#111827] text-xs font-semibold flex items-center space-x-2 transition-all shadow-sm"
-            >
-              <Bot className="w-4 h-4 text-emerald-600" />
-              <span>Central Assistant</span>
+              <span>Interactive Tour</span>
             </button>
           </div>
         </div>

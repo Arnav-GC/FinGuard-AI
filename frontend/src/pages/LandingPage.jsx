@@ -1,19 +1,20 @@
 import React, { useState, useEffect } from 'react';
 import {
   ShieldAlert, Wallet, FileText, Umbrella,
-  ArrowRight, Eye, CreditCard, Bell, ArrowDown, AlertTriangle
+  ArrowRight, Eye, CreditCard, AlertTriangle, Sparkles, X
 } from 'lucide-react';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { sound } from '../utils/audioFeedback';
 
 export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage }) {
-  const { user, token, loading: authLoading, aiStatus, logout } = useAuth();
-  const [searchQuery, setSearchQuery] = useState('');
+  const { user, token, loading: authLoading, loginAsDemo, logout } = useAuth();
+  const [commandQuery, setCommandQuery] = useState('');
   const [analytics, setAnalytics] = useState(null);
   const [records, setRecords] = useState([]);
   const [transactions, setTransactions] = useState([]);
   const [loanApps, setLoanApps] = useState([]);
+  const [showPrivacyModal, setShowPrivacyModal] = useState(false);
 
   useEffect(() => {
     if (authLoading || !token) return;
@@ -24,7 +25,7 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
           api.getFinanceAnalytics().catch(() => null),
           api.getFinancialRecords().catch(() => []),
           api.getTransactions().catch(() => []),
-          api.getLoanApplications().catch(() => [])
+          api.getLoanApplications().catch(() => []),
         ]);
         if (!active) return;
         setAnalytics(an);
@@ -41,61 +42,62 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
     };
   }, [authLoading, token, user?.id]);
 
-  const totalIncome = analytics?.total_income ?? 0;
-  const totalExpense = analytics?.total_expense ?? 0;
-  const netSavings = analytics?.net_savings ?? 0;
-  const savingsRate = analytics?.savings_rate ?? 0;
+  const hasLiveUserData = Boolean(
+    user && (records.length > 0 || transactions.length > 0 || loanApps.length > 0)
+  );
 
-  const flaggedRiskTotal = transactions
-    .filter(t => t.status === 'blocked' || t.status === 'flagged')
-    .reduce((sum, t) => sum + (t.amount || 0), 0);
+  // Use user's real numbers when logged in with data; show realistic sample preview otherwise
+  const totalIncome = hasLiveUserData ? (analytics?.total_income ?? 0) : 125000;
+  const totalExpense = hasLiveUserData ? (analytics?.total_expense ?? 0) : 42600;
+  const netSavings = hasLiveUserData ? (analytics?.net_savings ?? 0) : 82400;
+  const savingsRate = hasLiveUserData ? (analytics?.savings_rate ?? 0) : 65.9;
+  const flaggedRiskTotal = hasLiveUserData
+    ? transactions
+        .filter((t) => t.status === 'blocked' || t.status === 'flagged')
+        .reduce((sum, t) => sum + (t.amount || 0), 0)
+    : 14500;
 
   const pillars = [
     {
       id: 'finpilot',
       title: 'FinPilot',
-      subtitle: 'AI Personal Finance',
-      desc: 'Autonomous budget audits, cash flow tracking, expense categorization, and predictive savings optimization.',
+      subtitle: 'Personal finance & budgets',
+      desc: 'Track monthly income and expenses, spot budget overruns early, and see your real savings rate.',
       icon: Wallet,
       color: 'from-emerald-500 to-green-600',
-      badge: 'FinPilot AI'
     },
     {
       id: 'fraudshield',
       title: 'FraudShield',
-      subtitle: 'Intelligent Fraud Guard',
-      desc: 'Real-time transaction anomaly detection via Z-score spending variance, nocturnal timing, and geo-velocity jumps.',
+      subtitle: 'Real-time fraud detection',
+      desc: 'Flag unusual transaction amounts, unfamiliar locations, and sudden spending spikes before funds settle.',
       icon: ShieldAlert,
       color: 'from-rose-500 to-amber-600',
-      badge: 'FraudShield AI'
     },
     {
       id: 'loanlens',
       title: 'LoanLens',
-      subtitle: 'Loan Underwriting Assistant',
-      desc: 'PyMuPDF document extraction, cross-verification against ITR/PAN records, and automated FOIR debt capacity assessment.',
+      subtitle: 'Loan document analysis',
+      desc: 'Upload a loan or salary PDF to get an instant plain-language breakdown and debt-to-income check.',
       icon: FileText,
       color: 'from-blue-500 to-indigo-600',
-      badge: 'LoanLens AI'
     },
     {
       id: 'claimmate',
       title: 'ClaimMate',
-      subtitle: 'AI Insurance Assistant',
-      desc: 'Instant policy clause translation, cashless admissibility ratings, and dynamic missing document checklists.',
+      subtitle: 'Insurance claim review',
+      desc: 'Check policy coverage, calculate copay deductions, and see which hospital documents are missing.',
       icon: Umbrella,
       color: 'from-purple-500 to-indigo-600',
-      badge: 'ClaimMate AI'
     },
     {
       id: 'agents',
       title: 'OmniAccess',
-      subtitle: 'Universal Accessibility',
-      desc: 'Voice control navigation, speech-to-text, text-to-speech, Lexend dyslexia typography, and cognitive plain-English simplification.',
+      subtitle: 'Voice & reading accessibility',
+      desc: 'Control the app with voice commands, listen to summaries out loud, or switch on dyslexia-friendly text.',
       icon: Eye,
       color: 'from-teal-500 to-emerald-600',
-      badge: 'OmniAccess AI'
-    }
+    },
   ];
 
   const navigateTo = (pageId) => {
@@ -107,68 +109,130 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
     }
   };
 
-  const handleSearchSubmit = (e) => {
-    e.preventDefault();
-    const q = searchQuery.toLowerCase();
-    if (q.includes('fraud') || q.includes('transaction')) {
+  const handleTryDemo = async () => {
+    sound.click();
+    if (!user) {
+      try {
+        await loginAsDemo('user');
+      } catch {
+        // Fallback still navigates cleanly
+      }
+    }
+    navigateTo('dashboard');
+  };
+
+  const routeCommandQuery = async (queryText) => {
+    const q = (queryText || '').toLowerCase();
+    if (!user) {
+      try {
+        await loginAsDemo('user');
+      } catch {
+        // ignore
+      }
+    }
+    if (q.includes('fraud') || q.includes('transaction') || q.includes('alert')) {
       navigateTo('fraudshield');
-    } else if (q.includes('loan') || q.includes('underwrite')) {
+    } else if (q.includes('loan') || q.includes('pdf') || q.includes('eligib')) {
       navigateTo('loanlens');
-    } else if (q.includes('claim') || q.includes('insurance')) {
+    } else if (q.includes('claim') || q.includes('insurance') || q.includes('policy')) {
       navigateTo('claimmate');
     } else {
       navigateTo('finpilot');
     }
   };
 
+  const handleCommandSubmit = (e) => {
+    e.preventDefault();
+    routeCommandQuery(commandQuery);
+  };
+
+  const examplePrompts = [
+    'Audit my spending',
+    'Scan for fraud',
+    'Check loan eligibility',
+    'Review insurance claim',
+  ];
+
   return (
     <div className="min-h-screen bg-[#FAF7F2] text-[#111827] flex flex-col justify-between selection:bg-emerald-500/20 selection:text-emerald-800 font-sans relative overflow-x-hidden">
       {/* Top Navigation Bar */}
-      <header className="h-20 border-b border-[#EAE3D2] px-6 lg:px-12 flex items-center justify-between max-w-7xl mx-auto w-full sticky top-0 bg-[#FAF7F2]/90 backdrop-blur-md z-40">
-        <div className="flex items-center space-x-2.5 cursor-pointer" onClick={onEnterDemo}>
+      <header className="h-20 border-b border-[#EAE3D2] px-6 lg:px-12 flex items-center justify-between max-w-7xl mx-auto w-full sticky top-0 bg-[#FAF7F2]/95 backdrop-blur-md z-40">
+        {/* Clean Brand Logo (no redundant AI badge) */}
+        <button
+          type="button"
+          onClick={() => navigateTo('landing')}
+          className="flex items-center space-x-2.5 cursor-pointer shrink-0"
+        >
           <div className="w-8 h-8 rounded-lg bg-emerald-500 flex items-center justify-center text-white shadow-warm">
             <ShieldAlert className="w-4 h-4" />
           </div>
           <span className="font-extrabold text-xl tracking-tight text-[#111827]">FinGuard</span>
-          <span className="text-[10px] px-1.5 py-0.5 rounded font-mono font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-            AI
-          </span>
-        </div>
+        </button>
 
-        <nav className="hidden md:flex items-center space-x-7 text-xs font-semibold text-[#4B5563]">
-          <button onClick={() => navigateTo('dashboard')} className="hover:text-[#111827] transition-colors">Overview</button>
-          <button onClick={() => navigateTo('finpilot')} className="hover:text-[#111827] transition-colors">FinPilot</button>
-          <button onClick={() => navigateTo('fraudshield')} className="hover:text-[#111827] transition-colors">FraudShield</button>
-          <button onClick={() => navigateTo('loanlens')} className="hover:text-[#111827] transition-colors">LoanLens</button>
-          <button onClick={() => navigateTo('claimmate')} className="hover:text-[#111827] transition-colors">ClaimMate</button>
-          <button onClick={onOpenAbout} className="hover:text-[#111827] transition-colors">Architecture</button>
+        {/* Center Nav Links with clear descriptive tooltips */}
+        <nav className="hidden lg:flex items-center space-x-6 text-xs font-semibold text-[#4B5563]">
+          <button
+            onClick={() => navigateTo('finpilot')}
+            title="FinPilot: Personal finance & budgets"
+            className="hover:text-[#111827] transition-colors whitespace-nowrap"
+          >
+            FinPilot
+          </button>
+          <button
+            onClick={() => navigateTo('fraudshield')}
+            title="FraudShield: Real-time fraud detection"
+            className="hover:text-[#111827] transition-colors whitespace-nowrap"
+          >
+            FraudShield
+          </button>
+          <button
+            onClick={() => navigateTo('loanlens')}
+            title="LoanLens: Loan document analysis"
+            className="hover:text-[#111827] transition-colors whitespace-nowrap"
+          >
+            LoanLens
+          </button>
+          <button
+            onClick={() => navigateTo('claimmate')}
+            title="ClaimMate: Insurance claim review"
+            className="hover:text-[#111827] transition-colors whitespace-nowrap"
+          >
+            ClaimMate
+          </button>
+          <button
+            onClick={() => navigateTo('agents')}
+            title="OmniAccess: Voice & reading accessibility"
+            className="hover:text-[#111827] transition-colors whitespace-nowrap"
+          >
+            OmniAccess
+          </button>
+          <button
+            onClick={onOpenAbout}
+            title="System architecture & model details"
+            className="hover:text-[#111827] transition-colors whitespace-nowrap"
+          >
+            Architecture
+          </button>
         </nav>
 
-        <div className="flex items-center space-x-3 sm:space-x-4">
-          <span className={`hidden lg:inline-block text-[10px] font-mono font-bold px-2.5 py-1 rounded-full border ${
-            aiStatus?.mock_ai_mode
-              ? 'bg-amber-50 text-amber-800 border-amber-200'
-              : 'bg-emerald-50 text-emerald-800 border-emerald-200'
-          }`}>
-            {aiStatus?.mock_ai_mode ? 'Mock Mode' : 'Gemini Active'}
-          </span>
-
+        {/* Right Action Buttons (Clean & Non-Competing) */}
+        <div className="flex items-center space-x-3 shrink-0">
           {user ? (
-            <div className="flex items-center space-x-3">
+            <div className="flex items-center space-x-2.5">
               <div className="text-right hidden sm:block">
-                <p className="text-xs font-bold text-[#111827]">{user.full_name}</p>
+                <p className="text-xs font-bold text-[#111827] whitespace-nowrap">{user.full_name}</p>
                 <p className="text-[10px] text-emerald-700 font-semibold capitalize">{user.role}</p>
               </div>
               <button
                 onClick={() => navigateTo('dashboard')}
-                className="px-4 py-2.5 rounded-xl bg-[#111827] hover:bg-black text-white text-xs font-bold transition-all shadow-sm flex items-center space-x-1.5"
+                className="px-4 py-2 rounded-xl bg-[#111827] hover:bg-black text-white text-xs font-bold transition-all shadow-sm flex items-center space-x-1.5 whitespace-nowrap"
               >
-                <span>Command Center</span>
+                <span>Open Dashboard</span>
                 <ArrowRight className="w-3.5 h-3.5 text-emerald-400" />
               </button>
               <button
                 onClick={logout}
-                className="px-3 py-2.5 rounded-xl bg-[#F4EFE6] hover:bg-[#EAE3D2] text-[#111827] text-xs font-semibold border border-[#EAE3D2] transition-all"
+                className="px-3 py-2 rounded-xl bg-[#F4EFE6] hover:bg-[#EAE3D2] text-[#111827] text-xs font-semibold border border-[#EAE3D2] transition-all whitespace-nowrap"
               >
                 Sign Out
               </button>
@@ -177,15 +241,15 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
             <>
               <button
                 onClick={() => navigateTo('login')}
-                className="text-xs font-semibold text-[#4B5563] hover:text-[#111827] transition-colors px-2 py-1"
+                className="text-xs font-semibold text-[#4B5563] hover:text-[#111827] transition-colors px-3 py-2 whitespace-nowrap"
               >
-                Login
+                Sign In
               </button>
               <button
-                onClick={() => navigateTo('login')}
-                className="px-5 py-2.5 rounded-xl bg-[#111827] hover:bg-black text-white text-xs font-bold transition-all shadow-sm flex items-center space-x-1.5"
+                onClick={handleTryDemo}
+                className="px-5 py-2.5 rounded-xl bg-[#111827] hover:bg-black text-white text-xs font-bold transition-all shadow-sm whitespace-nowrap"
               >
-                <span>Sign Up / Launch</span>
+                Try Demo
               </button>
             </>
           )}
@@ -194,121 +258,114 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
 
       {/* Main Hero Container */}
       <main className="flex-1 max-w-7xl mx-auto px-6 lg:px-12 py-10 lg:py-16 w-full space-y-16">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
-          <div className="lg:col-span-6 space-y-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+          {/* Left Column: Clear Headline, Plain-Language Copy, Primary CTA, Command Box */}
+          <div className="lg:col-span-6 space-y-7">
             <div className="space-y-4">
-              <h1 className="text-5xl sm:text-6xl lg:text-[64px] font-black text-[#111827] tracking-tight leading-[1.12]">
-                Find a Better <br />
-                <span className="relative inline-block px-1">
-                  Platform
-                  <svg
-                    className="absolute -inset-x-4 -inset-y-3 w-[calc(100%+32px)] h-[calc(100%+24px)] pointer-events-none text-emerald-500"
-                    viewBox="0 0 260 84"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
-                    <path
-                      d="M16 42 C 22 14, 185 6, 245 28 C 265 44, 238 72, 138 77 C 42 79, 6 64, 18 36 C 26 20, 95 12, 178 14"
-                      stroke="#10B981"
-                      strokeWidth="3.2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                </span> For <br />
-                Review.
+              <h1 className="text-4xl sm:text-5xl lg:text-[52px] font-black text-[#111827] tracking-tight leading-[1.14]">
+                Your AI finance team: audit spending, catch fraud, check loans, file claims.
               </h1>
 
-              <p className="text-sm sm:text-base text-[#4B5563] max-w-lg leading-relaxed pt-2">
+              <p className="text-sm sm:text-base text-[#4B5563] max-w-xl leading-relaxed">
                 {user ? (
                   <>
-                    Logged in as <strong className="text-[#111827]">{user.full_name}</strong> ({user.role}). All portfolio balances, cashflow gauges, fraud diagnostics, and loan underwriting cards shown below are computed live from your submitted entries.
+                    Signed in as <strong className="text-[#111827]">{user.full_name}</strong>. Upload a loan PDF for a plain-language breakdown, spot unusual transactions before they settle, audit monthly spending, and enable voice or dyslexia-friendly reading anytime.
                   </>
                 ) : (
-                  'An integrated BFSI intelligence ecosystem powered by 6 cooperating AI agents. Real-time personal finance auditing, fraud defense, PyMuPDF loan processing, and cognitive accessibility — calculated directly from your actual inputs.'
+                  'Upload a loan PDF for a plain-language breakdown, spot unusual transactions before they settle, audit monthly spending, and switch on voice navigation or dyslexia-friendly reading anytime.'
                 )}
               </p>
             </div>
 
-            <form onSubmit={handleSearchSubmit} className="max-w-md flex items-center p-1.5 rounded-2xl bg-[#F4EFE6] border border-[#EAE3D2] shadow-sm">
-              <input
-                type="text"
-                placeholder="Search transactions, audit loans, file claim..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="flex-1 bg-transparent px-4 py-2.5 text-xs sm:text-sm text-[#111827] placeholder-[#9CA3AF] focus:outline-none font-medium"
-              />
+            {/* Single Primary CTA */}
+            <div className="flex flex-wrap items-center gap-3">
               <button
-                type="submit"
-                className="px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-semibold text-xs sm:text-sm transition-all shadow-sm"
+                onClick={user ? () => navigateTo('dashboard') : handleTryDemo}
+                className="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition-all flex items-center space-x-2"
               >
-                Submit
+                <span>{user ? 'Go to Dashboard' : 'Try with demo data'}</span>
+                <ArrowRight className="w-4 h-4" />
               </button>
-            </form>
+              {!user && (
+                <button
+                  onClick={() => navigateTo('login')}
+                  className="px-5 py-3 rounded-xl bg-white hover:bg-[#F4EFE6] border border-[#EAE3D2] text-[#111827] text-sm font-semibold transition-all"
+                >
+                  Create free account
+                </button>
+              )}
+            </div>
+
+            {/* Agent Command Box */}
+            <div className="max-w-lg space-y-2.5 pt-2">
+              <label htmlFor="hero-command-input" className="block text-xs font-bold text-[#374151] uppercase tracking-wider">
+                Ask FinGuard anything
+              </label>
+              <form onSubmit={handleCommandSubmit} className="flex items-center p-1.5 rounded-2xl bg-[#F4EFE6] border border-[#EAE3D2] shadow-sm">
+                <input
+                  id="hero-command-input"
+                  type="text"
+                  placeholder="e.g. 'Audit my spending' or 'Check loan eligibility'"
+                  value={commandQuery}
+                  onChange={(e) => setCommandQuery(e.target.value)}
+                  className="flex-1 bg-transparent px-4 py-2.5 text-xs sm:text-sm text-[#111827] placeholder-[#9CA3AF] focus:outline-none font-medium"
+                />
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 rounded-xl bg-[#111827] hover:bg-black text-white font-semibold text-xs sm:text-sm transition-all shadow-sm"
+                >
+                  Ask
+                </button>
+              </form>
+              <div className="flex flex-wrap gap-2">
+                {examplePrompts.map((prompt) => (
+                  <button
+                    key={prompt}
+                    type="button"
+                    onClick={() => routeCommandQuery(prompt)}
+                    className="px-3 py-1 rounded-full bg-white hover:bg-[#F4EFE6] border border-[#EAE3D2] text-[11px] font-medium text-[#4B5563] hover:text-[#111827] transition-colors"
+                  >
+                    {prompt}
+                  </button>
+                ))}
+              </div>
+            </div>
 
             {user && (
-              <div className="flex flex-wrap items-center gap-2 pt-0.5 text-xs text-[#6B7280]">
-                <span className="px-3 py-1 rounded-xl bg-white border border-[#EAE3D2] font-semibold text-[#111827] shadow-sm flex items-center space-x-1.5">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-                  <span>{records.length} Financial Entries</span>
+              <div className="flex flex-wrap items-center gap-2 pt-1 text-xs text-[#6B7280]">
+                <span className="px-3 py-1 rounded-xl bg-white border border-[#EAE3D2] font-semibold text-[#111827] shadow-sm">
+                  {records.length} Financial Entries
                 </span>
-                <span className="px-3 py-1 rounded-xl bg-white border border-[#EAE3D2] font-semibold text-[#111827] shadow-sm flex items-center space-x-1.5">
-                  <span className="w-2 h-2 rounded-full bg-blue-500"></span>
-                  <span>{transactions.length} Transactions</span>
+                <span className="px-3 py-1 rounded-xl bg-white border border-[#EAE3D2] font-semibold text-[#111827] shadow-sm">
+                  {transactions.length} Transactions
                 </span>
-                <span className="px-3 py-1 rounded-xl bg-white border border-[#EAE3D2] font-semibold text-[#111827] shadow-sm flex items-center space-x-1.5">
-                  <span className="w-2 h-2 rounded-full bg-indigo-500"></span>
-                  <span>{loanApps.length} Loan Files</span>
+                <span className="px-3 py-1 rounded-xl bg-white border border-[#EAE3D2] font-semibold text-[#111827] shadow-sm">
+                  {loanApps.length} Loan Files
                 </span>
               </div>
             )}
-
-            <div className="pt-4 flex items-center space-x-6">
-              <div
-                onClick={() => navigateTo('dashboard')}
-                className="relative w-24 h-24 rounded-full flex flex-col items-center justify-center cursor-pointer group shadow-coral-badge"
-              >
-                <div className="absolute -inset-1.5 rounded-full border border-emerald-400/50 -translate-x-1 translate-y-1 pointer-events-none group-hover:scale-105 transition-transform" />
-                <div className="w-full h-full rounded-full coral-badge-gradient flex flex-col items-center justify-center text-white text-center p-2">
-                  <span className="text-[11px] font-bold leading-tight">Scroll Down</span>
-                  <ArrowDown className="w-4 h-4 mt-1 group-hover:translate-y-0.5 transition-transform" />
-                </div>
-              </div>
-
-              <div className="flex-1 max-w-[200px] overflow-hidden">
-                <svg viewBox="0 0 160 50" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-12 text-[#111827]">
-                  <path
-                    d="M 5 40 Q 15 5 25 40 T 45 40 T 65 15 T 85 45 T 105 10 T 125 45 T 145 25"
-                    stroke="currentColor"
-                    strokeWidth="3"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </div>
-            </div>
           </div>
 
-          <div className="lg:col-span-6 relative flex justify-center items-center min-h-[460px]">
+          {/* Right Column: Clean Portfolio Preview Card Stack (No Overlapping Spinners or Clipped Gauges) */}
+          <div className="lg:col-span-6 relative flex justify-center items-center">
             <div className="absolute -inset-4 pointer-events-none flex items-center justify-center">
-              <div className="w-72 h-72 rounded-full bg-gradient-to-tr from-amber-400/30 via-orange-400/25 to-rose-400/20 blur-3xl" />
-              <div className="w-64 h-64 rounded-full bg-emerald-400/25 blur-3xl -translate-y-12 translate-x-16" />
+              <div className="w-72 h-72 rounded-full bg-gradient-to-tr from-amber-400/20 via-orange-300/15 to-emerald-400/20 blur-3xl" />
             </div>
 
-            <div className="absolute top-2 left-6 w-8 h-8 rounded-full border-4 border-emerald-500 border-t-transparent -rotate-45 pointer-events-none" />
-            <div className="absolute top-4 right-12 w-10 h-10 rounded-full border-4 border-amber-400 border-b-transparent rotate-45 pointer-events-none" />
-
-            <div className="relative w-full max-w-[420px] space-y-4 z-10">
+            <div className="relative w-full max-w-[440px] space-y-4 z-10">
+              {/* Top Card: Monthly Inflow */}
               <div
                 onClick={() => navigateTo('finpilot')}
-                className="p-3.5 rounded-2xl cream-card flex items-center justify-between shadow-warm transition-transform hover:-translate-y-0.5 cursor-pointer"
+                className="p-4 rounded-2xl cream-card flex items-center justify-between shadow-warm transition-transform hover:-translate-y-0.5 cursor-pointer"
               >
                 <div className="flex items-center space-x-3">
                   <div className="w-10 h-10 rounded-xl border border-[#EAE3D2] bg-[#FAF7F2] flex items-center justify-center text-[#111827]">
                     <Wallet className="w-5 h-5 text-emerald-600" />
                   </div>
                   <div>
-                    <p className="text-[11px] font-semibold text-[#6B7280]">Total Monthly Inflow</p>
+                    <p className="text-[11px] font-semibold text-[#6B7280]">
+                      Monthly Inflow {!hasLiveUserData && <span className="text-emerald-700">(Sample)</span>}
+                    </p>
                     <p className="text-base font-black text-[#111827] font-mono">
                       ₹{totalIncome.toLocaleString('en-IN')}
                     </p>
@@ -320,101 +377,81 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
                     e.stopPropagation();
                     navigateTo('finpilot');
                   }}
-                  className="px-3.5 py-1.5 rounded-xl bg-[#111827] hover:bg-black text-white text-xs font-bold shadow-sm"
+                  className="px-3.5 py-1.5 rounded-xl bg-[#111827] hover:bg-black text-white text-xs font-bold shadow-sm whitespace-nowrap"
                 >
-                  Add More
+                  Add income
                 </button>
               </div>
 
-              <div className="relative">
-                <div className="hidden sm:flex absolute -left-20 xl:-left-24 top-6 flex-col space-y-2 z-20">
-                  <div className="p-2.5 rounded-xl bg-[#111827] text-white shadow-lg space-y-1.5 w-24">
-                    <span className="text-[8px] font-bold text-[#9CA3AF] uppercase block">Cash Flow</span>
-                    <div className="flex items-end justify-between h-8 px-1">
-                      <div className="w-2 bg-rose-500 rounded-t" style={{ height: `${Math.min(Math.max((totalExpense / Math.max(totalIncome, 1)) * 32, 6), 32)}px` }} />
-                      <div className="w-2 bg-amber-400 rounded-t h-5" />
-                      <div className="w-2 bg-emerald-400 rounded-t" style={{ height: `${Math.min(Math.max((netSavings / Math.max(totalIncome, 1)) * 32, 6), 32)}px` }} />
-                      <div className="w-2 bg-blue-400 rounded-t h-7" />
-                    </div>
+              {/* Center Hero Balance & Savings Card */}
+              <div
+                onClick={() => navigateTo('finpilot')}
+                className="p-6 rounded-[28px] credit-card-gradient text-[#111827] shadow-credit-card space-y-5 relative overflow-hidden transition-transform hover:scale-[1.01] cursor-pointer"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center space-x-2">
+                    <Sparkles className="w-4 h-4 text-[#111827]" />
+                    <span className="text-xs font-bold text-[#111827]">FinGuard Balance</span>
                   </div>
+                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#111827] bg-white/40 px-2.5 py-0.5 rounded-full">
+                    {hasLiveUserData ? (user?.role || 'Active') : 'Sample Preview'}
+                  </span>
+                </div>
 
-                  <div className="p-2.5 rounded-xl bg-white border border-[#EAE3D2] shadow-lg text-center space-y-1 w-24">
-                    <div className="flex justify-between text-[7px] text-[#6B7280]">
-                      <span className="text-emerald-700 font-bold">• {savingsRate}%</span>
-                      <span>Rate</span>
-                    </div>
-                    <div className="relative w-12 h-6 mx-auto overflow-hidden">
-                      <div
-                        className="w-12 h-12 rounded-full border-4 border-emerald-500 border-b-transparent border-l-transparent transition-transform"
-                        style={{ transform: `rotate(${-45 + (savingsRate / 100) * 180}deg)` }}
-                      />
-                    </div>
-                    <span className="text-[9px] font-extrabold font-mono text-[#111827] block">
-                      ₹{Math.round(netSavings / 1000)}k Saved
-                    </span>
+                <div>
+                  <h3 className="text-3xl sm:text-4xl font-black font-mono tracking-tight text-[#111827]">
+                    ₹{netSavings.toLocaleString('en-IN')}
+                  </h3>
+                  <div className="flex items-center justify-between mt-1 text-xs font-semibold text-[#1F2937]/85">
+                    <span>Net Available Savings</span>
+                    <span className="font-mono">Outflow: ₹{totalExpense.toLocaleString('en-IN')}</span>
                   </div>
                 </div>
 
-                <div
-                  onClick={() => navigateTo('finpilot')}
-                  className="p-6 rounded-[28px] credit-card-gradient text-[#111827] shadow-credit-card space-y-6 relative overflow-hidden transition-transform hover:scale-[1.01] cursor-pointer"
-                >
-                  <div className="absolute right-4 bottom-4 opacity-30 text-[#111827] pointer-events-none">
-                    <svg width="64" height="32" viewBox="0 0 64 32" fill="none">
-                      <path d="M0 10 Q16 0 32 10 T64 10" stroke="currentColor" strokeWidth="2" fill="none" />
-                      <path d="M0 20 Q16 10 32 20 T64 20" stroke="currentColor" strokeWidth="2" fill="none" />
-                      <path d="M0 30 Q16 20 32 30 T64 30" stroke="currentColor" strokeWidth="2" fill="none" />
-                    </svg>
+                {/* Clean Inline Savings Rate Bar (Replaces Cramped Overlapping Mini-Widgets) */}
+                <div className="p-3 rounded-2xl bg-white/45 backdrop-blur-sm space-y-1.5">
+                  <div className="flex items-center justify-between text-[11px] font-bold text-[#111827]">
+                    <span>Monthly Savings Rate</span>
+                    <span className="font-mono">{savingsRate}% saved</span>
                   </div>
+                  <div className="w-full h-2 rounded-full bg-black/10 overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-[#111827]"
+                      style={{ width: `${Math.min(Math.max(savingsRate, 4), 100)}%` }}
+                    />
+                  </div>
+                </div>
 
-                  <div className="flex items-center justify-between">
-                    <div className="w-6 h-6 rounded-full bg-[#111827] flex items-center justify-center text-emerald-400">
-                      <span className="text-[10px] font-black">✦</span>
-                    </div>
-                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#111827] bg-white/30 px-2 py-0.5 rounded-full">
-                      {user?.role ? `${user.role} tier` : 'Verified'}
-                    </span>
-                  </div>
-
-                  <div>
-                    <h3 className="text-3xl sm:text-4xl font-black font-mono tracking-tight text-[#111827]">
-                      ₹ {netSavings.toLocaleString('en-IN')}
-                    </h3>
-                    <div className="flex items-center justify-between mt-0.5 text-xs font-semibold text-[#1F2937]/80">
-                      <span>Net Available Savings</span>
-                      <span className="text-[11px] font-mono">Outflow: ₹{totalExpense.toLocaleString('en-IN')}</span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between pt-2">
-                    <span className="font-mono text-xs font-bold tracking-widest text-[#111827]">
-                      •••• &nbsp; •••• &nbsp; •••• &nbsp; {user?.id ? String(user.id).padStart(4, '0') : '••••'}
-                    </span>
-                    <span className="text-[10px] font-mono font-bold bg-[#111827]/10 px-2 py-0.5 rounded text-[#111827] uppercase">
-                      {user?.full_name ? user.full_name.split(' ')[0] : (user ? 'ACTIVE' : 'GUEST')}
-                    </span>
-                  </div>
+                <div className="flex items-center justify-between pt-1">
+                  <span className="font-mono text-xs font-bold tracking-widest text-[#111827]">
+                    •••• &nbsp; •••• &nbsp; •••• &nbsp; {user?.id ? String(user.id).padStart(4, '0') : '2026'}
+                  </span>
+                  <span className="text-[10px] font-mono font-bold bg-[#111827] text-white px-2.5 py-0.5 rounded-full uppercase">
+                    {user?.full_name ? user.full_name.split(' ')[0] : 'Sample Account'}
+                  </span>
                 </div>
               </div>
 
+              {/* Bottom Card: Fraud / Pending Alerts */}
               <div
                 onClick={() => navigateTo('fraudshield')}
-                className="p-3.5 rounded-2xl cream-card flex items-center justify-between shadow-warm transition-transform hover:-translate-y-0.5 cursor-pointer"
+                className="p-4 rounded-2xl cream-card flex items-center justify-between shadow-warm transition-transform hover:-translate-y-0.5 cursor-pointer"
               >
                 <div className="flex items-center space-x-3">
                   <div className="w-10 h-10 rounded-xl border border-[#EAE3D2] bg-[#FAF7F2] flex items-center justify-center text-[#111827]">
                     {flaggedRiskTotal > 0 ? (
                       <AlertTriangle className="w-5 h-5 text-rose-600" />
                     ) : (
-                      <FileText className="w-5 h-5 text-emerald-600" />
+                      <CreditCard className="w-5 h-5 text-emerald-600" />
                     )}
                   </div>
                   <div>
                     <p className="text-[11px] font-semibold text-[#6B7280]">
-                      {flaggedRiskTotal > 0 ? 'Flagged Risk Scanned' : 'Pending Obligations'}
+                      {flaggedRiskTotal > 0 ? 'Flagged for Review' : 'Fraud Monitor'}
+                      {!hasLiveUserData && <span className="text-emerald-700"> (Sample)</span>}
                     </p>
                     <p className={`text-base font-black font-mono ${flaggedRiskTotal > 0 ? 'text-rose-600' : 'text-[#111827]'}`}>
-                      ₹ {flaggedRiskTotal.toLocaleString('en-IN')}
+                      ₹{flaggedRiskTotal.toLocaleString('en-IN')}
                     </p>
                   </div>
                 </div>
@@ -424,43 +461,27 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
                     e.stopPropagation();
                     navigateTo('fraudshield');
                   }}
-                  className="px-3.5 py-1.5 rounded-xl bg-[#111827] hover:bg-black text-white text-xs font-bold shadow-sm"
+                  className="px-3.5 py-1.5 rounded-xl bg-[#111827] hover:bg-black text-white text-xs font-bold shadow-sm whitespace-nowrap"
                 >
-                  {flaggedRiskTotal > 0 ? 'Review' : 'Add more'}
-                </button>
-              </div>
-
-              <div className="p-3 rounded-2xl glass-pill-bar flex items-center justify-between shadow-warm">
-                <div className="flex items-center space-x-4 pl-2 text-[#4B5563]">
-                  <Wallet onClick={() => navigateTo('finpilot')} className="w-5 h-5 hover:text-[#111827] cursor-pointer" title="FinPilot" />
-                  <CreditCard onClick={() => navigateTo('fraudshield')} className="w-5 h-5 hover:text-[#111827] cursor-pointer" title="FraudShield" />
-                  <FileText onClick={() => navigateTo('loanlens')} className="w-5 h-5 hover:text-[#111827] cursor-pointer" title="LoanLens" />
-                  <Bell onClick={() => navigateTo('dashboard')} className="w-5 h-5 hover:text-[#111827] cursor-pointer" title="Notifications" />
-                </div>
-                <button
-                  onClick={() => navigateTo('dashboard')}
-                  className="px-6 py-2 rounded-xl bg-[#111827] hover:bg-black text-white text-xs font-bold transition-all shadow-sm"
-                >
-                  Command Center
+                  {flaggedRiskTotal > 0 ? 'Review alerts' : 'Scan transaction'}
                 </button>
               </div>
             </div>
           </div>
         </div>
 
-        {/* 5 Interconnected Intelligence Modules Grid */}
+        {/* 5 Specialized Modules Grid (Balanced 5-Column Layout on Desktop, Clean Descriptors) */}
         <div className="pt-8 border-t border-[#EAE3D2]">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-8 gap-2">
             <div>
-              <h2 className="text-2xl font-black text-[#111827]">Five Specialized Intelligence Modules</h2>
-              <p className="text-xs text-[#6B7280] mt-0.5">Unified platform sharing the same orchestrator, deterministic tools, and database</p>
+              <h2 className="text-2xl font-black text-[#111827]">Five Tools, One Finance Team</h2>
+              <p className="text-xs text-[#6B7280] mt-0.5">
+                Every tool shares your real records so budgets, fraud alerts, loans, and claims stay in sync
+              </p>
             </div>
-            <span className="text-xs font-mono font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 self-start sm:self-auto">
-              100% USER DATA-DRIVEN
-            </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
             {pillars.map((p) => {
               const Icon = p.icon;
               return (
@@ -474,15 +495,14 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
                       <Icon className="w-5 h-5" />
                     </div>
                     <div>
-                      <span className="text-[10px] font-mono font-bold text-emerald-800 uppercase tracking-wide">{p.badge}</span>
-                      <h3 className="font-extrabold text-[#111827] text-base mt-0.5">{p.title}</h3>
-                      <p className="text-[11px] text-[#6B7280] mt-0.5">{p.subtitle}</p>
+                      <h3 className="font-extrabold text-[#111827] text-base">{p.title}</h3>
+                      <p className="text-[11px] font-semibold text-emerald-700 mt-0.5">{p.subtitle}</p>
                     </div>
                     <p className="text-xs text-[#374151] leading-relaxed">{p.desc}</p>
                   </div>
 
                   <div className="pt-2 border-t border-[#F4EFE6] flex items-center justify-between text-xs font-bold text-emerald-700 group-hover:text-emerald-800">
-                    <span>Explore Module</span>
+                    <span>Open {p.title}</span>
                     <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
                   </div>
                 </div>
@@ -492,16 +512,56 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
         </div>
       </main>
 
+      {/* Footer */}
       <footer className="border-t border-[#EAE3D2] py-8 px-6 lg:px-12 text-center text-xs text-[#6B7280] bg-[#FAF7F2]">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p>© 2026 FinGuard AI — Enterprise Agentic BFSI Intelligence Platform.</p>
+          <p>© 2026 FinGuard — Personal &amp; Financial Protection Suite · Powered by deterministic engines &amp; Google Gemini.</p>
           <div className="flex items-center space-x-6">
             <button onClick={onOpenAbout} className="hover:text-[#111827]">Architecture</button>
-            <button onClick={() => navigateTo('dashboard')} className="hover:text-[#111827]">Platform Hub</button>
-            <button onClick={() => navigateTo('dashboard')} className="hover:text-[#111827]">Privacy Policy</button>
+            <button onClick={handleTryDemo} className="hover:text-[#111827]">Try Demo</button>
+            <button onClick={() => setShowPrivacyModal(true)} className="hover:text-[#111827]">Privacy Policy</button>
           </div>
         </div>
       </footer>
+
+      {/* Privacy Policy Modal */}
+      {showPrivacyModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
+          <div className="w-full max-w-md bg-white border border-[#EAE3D2] rounded-3xl shadow-warm-lg p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="font-black text-lg text-[#111827]">FinGuard Privacy &amp; Data Policy</h3>
+              <button
+                type="button"
+                aria-label="Close privacy policy"
+                onClick={() => setShowPrivacyModal(false)}
+                className="p-1.5 rounded-lg text-[#6B7280] hover:bg-[#FAF7F2]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="text-xs text-[#4B5563] space-y-2.5 leading-relaxed">
+              <p>
+                <strong className="text-[#111827]">Your Data Stays Isolated:</strong> Account passwords are stored using salted bcrypt hashes, and every financial, loan, and claim record is strictly scoped to your authenticated account.
+              </p>
+              <p>
+                <strong className="text-[#111827]">Deterministic Calculations:</strong> All balances, fraud risk scores, loan eligibility ratios, and claim deductions are computed locally by deterministic rules before optional AI explanation synthesis.
+              </p>
+              <p>
+                <strong className="text-[#111827]">Human Control:</strong> High-impact loan and fraud decisions always require explicit human review and confirmation.
+              </p>
+            </div>
+            <div className="flex justify-end pt-2">
+              <button
+                type="button"
+                onClick={() => setShowPrivacyModal(false)}
+                className="px-4 py-2 rounded-xl bg-[#111827] text-white text-xs font-bold"
+              >
+                Got it
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

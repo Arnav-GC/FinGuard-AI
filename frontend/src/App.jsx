@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { AuthProvider } from './context/AuthContext';
 import { AccessibilityProvider } from './context/AccessibilityContext';
 
@@ -55,7 +55,7 @@ function AppContent({ activePage, setActivePage }) {
       <div className="flex flex-1">
         <Sidebar activePage={activePage} setActivePage={setActivePage} />
 
-        <main className="flex-1 overflow-y-auto max-h-[calc(100vh-4rem)] bg-[#FAF7F2]">
+        <main className="flex-1 overflow-y-auto max-h-[calc(100vh-4rem)] bg-[#FAF7F2] pb-24">
           {activePage === 'dashboard' && (
             <DashboardPage
               setActivePage={setActivePage}
@@ -104,8 +104,38 @@ function AppContent({ activePage, setActivePage }) {
   );
 }
 
+const VALID_PAGES = new Set([
+  'landing', 'login', 'dashboard', 'finpilot', 'fraudshield',
+  'loanlens', 'claimmate', 'agents', 'about',
+]);
+
+function getInitialPage() {
+  const hash = window.location.hash.replace(/^#\/?/, '').trim();
+  return VALID_PAGES.has(hash) ? hash : 'landing';
+}
+
 export default function App() {
-  const [activePage, setActivePage] = useState('landing');
+  const [activePage, setActivePageState] = useState(getInitialPage);
+
+  const setActivePage = (page) => {
+    const next = VALID_PAGES.has(page) ? page : 'landing';
+    setActivePageState(next);
+    const targetHash = `#/${next}`;
+    if (window.location.hash !== targetHash) {
+      window.location.hash = targetHash;
+    }
+  };
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const hash = window.location.hash.replace(/^#\/?/, '').trim();
+      if (VALID_PAGES.has(hash)) {
+        setActivePageState(hash);
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
 
   return (
     <AuthProvider>
