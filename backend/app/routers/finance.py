@@ -13,6 +13,10 @@ from app.schemas.finance import (
 )
 from app.routers.auth import get_current_user
 from app.services.finance_engine import FinanceEngine
+from app.services.transaction_excel_store import (
+    append_financial_record_to_excel,
+    delete_financial_record_from_excel,
+)
 
 router = APIRouter(prefix="/finance", tags=["FinPilot (Personal Finance)"])
 
@@ -50,6 +54,18 @@ def create_record(record_in: FinancialRecordCreate, current_user: User = Depends
     db.add(record)
     db.commit()
     db.refresh(record)
+    append_financial_record_to_excel(
+        record_id=record.id,
+        user_id=current_user.id,
+        user_email=current_user.email,
+        record_type=record.record_type,
+        category=record.category,
+        amount=record.amount,
+        description=record.description,
+        payment_method=record.payment_method,
+        is_recurring=record.is_recurring,
+        recorded_at=record.date,
+    )
     return record
 
 
@@ -60,6 +76,7 @@ def delete_record(record_id: int, current_user: User = Depends(get_current_user)
         raise HTTPException(status_code=404, detail="Record not found")
     db.delete(record)
     db.commit()
+    delete_financial_record_from_excel(record_id)
     return {"status": "success", "message": "Record deleted"}
 
 

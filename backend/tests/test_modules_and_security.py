@@ -16,7 +16,7 @@ from app.routers import demo
 from app.services.fraud_engine import FraudEngine
 from app.agents.tools import registry
 from app.agents.llm_client import llm_client
-from app.services import user_excel_store
+from app.services import user_excel_store, transaction_excel_store
 
 
 @pytest.fixture()
@@ -41,11 +41,13 @@ def isolated_client(tmp_path):
 
     test_excel = tmp_path / "users_registry.xlsx"
     test_signin_excel = tmp_path / "user_signins_log.xlsx"
+    test_tx_excel = tmp_path / "transactions_ledger.xlsx"
     app.dependency_overrides[get_db] = override_get_db
     with (
         patch.object(settings, "UPLOAD_DIR", str(test_uploads)),
         patch.object(user_excel_store, "EXCEL_FILE_PATH", test_excel),
         patch.object(user_excel_store, "SIGNIN_EXCEL_PATH", test_signin_excel),
+        patch.object(transaction_excel_store, "TX_EXCEL_PATH", test_tx_excel),
     ):
         with TestClient(app) as c:
             yield c
@@ -382,3 +384,48 @@ def test_excel_registration_and_returning_signin_log(isolated_client: TestClient
     assert rows[0][5] == "First Sign-In"
     assert rows[1][4] == 2
     assert rows[1][5] == "Returning Sign-In"
+
+
+def test_transactions_excel_logging(isolated_client: TestClient):
+    import openpyxl
+
+    headers = _login_headers(isolated_client)
+
+    # 1. Create a FinPilot financial record
+    rec_res = isolated_client.post(
+        "/api/finance/records",
+        json={"record_type": "income", "category": "Salary", "amount": 95000, "description": "Monthly Salary"},
+        headers=headers,
+    )
+    assert rec_res.status_code == 200
+    rec_id = rec_res.json()["id"]
+
+    # 2. Scan a FraudShield transaction
+    tx_res = isolated_client.post(
+        "/api/fraud/transactions",
+        json={"merchant": "Amazon India", "amount": 4200, "category": "Shopping", "location": "Mumbai, India"},
+        headers=headers,
+    )
+    assert tx_res.status_code == 200
+    tx_id = tx_res.json()["id"]
+
+    wb = openpyxl.load_workbook(transaction_excel_store.TX_EXCEL_PATH, read_only=True, data_only=True)
+    try:
+        fin_rows = [
+            r for r in wb[transaction_excel_store.FINPILOT_SHEET].iter_rows(min_row=2, values_only=True)
+            if r and r[0] == rec_id
+        ]
+        fraud_rows = [
+            r for r in wb[transaction_excel_store.FRAUD_SHEET].iter_rows(min_row=2, values_only=True)
+            if r and r[0] == tx_id
+        ]
+    finally:
+        wb.close()
+
+    assert len(fin_rows) == 1
+    assert fin_rows[0][3] == "INCOME"
+    assert fin_rows[0][5] == 95000.0
+
+    assert len(fraud_rows) == 1
+    assert fraud_rows[0][4] == "Amazon India"
+    assert fraud_rows[0][6] == 4200.0

@@ -43,6 +43,7 @@ finguard.db
 backend/finguard.db
 backend/users_registry.xlsx
 backend/user_signins_log.xlsx
+backend/transactions_ledger.xlsx
 .env
 backend/.env
 

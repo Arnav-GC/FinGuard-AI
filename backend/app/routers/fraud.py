@@ -13,6 +13,10 @@ from app.schemas.fraud import (
 )
 from app.routers.auth import get_current_user
 from app.services.fraud_engine import FraudEngine
+from app.services.transaction_excel_store import (
+    append_fraud_transaction_to_excel,
+    update_fraud_transaction_status_in_excel,
+)
 
 router = APIRouter(prefix="/fraud", tags=["FraudShield (Fraud Detection)"])
 
@@ -86,6 +90,21 @@ def create_and_scan_transaction(
     db.commit()
     db.refresh(tx)
 
+    append_fraud_transaction_to_excel(
+        transaction_id=tx.id,
+        user_id=current_user.id,
+        user_email=current_user.email,
+        account_number=tx.account_number,
+        merchant=tx.merchant,
+        category=tx.category,
+        amount=tx.amount,
+        location=tx.location,
+        status=tx.status,
+        risk_score=tx.risk_score,
+        risk_factors=tx.risk_factors,
+        timestamp=tx.timestamp,
+    )
+
     if eval_res["status"] in ["flagged", "blocked"]:
         alert = FraudAlert(
             transaction_id=tx.id,
@@ -139,6 +158,7 @@ def resolve_alert(
             alert.transaction.status = "cleared"
         elif res_in.status == "confirmed_fraud":
             alert.transaction.status = "blocked"
+        update_fraud_transaction_status_in_excel(alert.transaction.id, alert.transaction.status)
 
     db.commit()
     db.refresh(alert)
