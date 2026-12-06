@@ -17,7 +17,14 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
 
   useEffect(() => {
-    if (authLoading || !token) return;
+    if (authLoading) return;
+    if (!token) {
+      setAnalytics(null);
+      setRecords([]);
+      setTransactions([]);
+      setLoanApps([]);
+      return;
+    }
     let active = true;
     async function loadUserData() {
       try {
@@ -42,20 +49,16 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
     };
   }, [authLoading, token, user?.id]);
 
-  const hasLiveUserData = Boolean(
-    user && (records.length > 0 || transactions.length > 0 || loanApps.length > 0)
-  );
-
-  // Use user's real numbers when logged in with data; show realistic sample preview otherwise
-  const totalIncome = hasLiveUserData ? (analytics?.total_income ?? 0) : 125000;
-  const totalExpense = hasLiveUserData ? (analytics?.total_expense ?? 0) : 42600;
-  const netSavings = hasLiveUserData ? (analytics?.net_savings ?? 0) : 82400;
-  const savingsRate = hasLiveUserData ? (analytics?.savings_rate ?? 0) : 65.9;
-  const flaggedRiskTotal = hasLiveUserData
+  // Always start at 0; once signed in, populate strictly from the user's real records
+  const totalIncome = user ? (analytics?.total_income ?? 0) : 0;
+  const totalExpense = user ? (analytics?.total_expense ?? 0) : 0;
+  const netSavings = user ? (analytics?.net_savings ?? 0) : 0;
+  const savingsRate = user ? (analytics?.savings_rate ?? 0) : 0;
+  const flaggedRiskTotal = user
     ? transactions
         .filter((t) => t.status === 'blocked' || t.status === 'flagged')
         .reduce((sum, t) => sum + (t.amount || 0), 0)
-    : 14500;
+    : 0;
 
   const pillars = [
     {
@@ -363,9 +366,7 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
                     <Wallet className="w-5 h-5 text-emerald-600" />
                   </div>
                   <div>
-                    <p className="text-[11px] font-semibold text-[#6B7280]">
-                      Monthly Inflow {!hasLiveUserData && <span className="text-emerald-700">(Sample)</span>}
-                    </p>
+                    <p className="text-[11px] font-semibold text-[#6B7280]">Monthly Inflow</p>
                     <p className="text-base font-black text-[#111827] font-mono">
                       ₹{totalIncome.toLocaleString('en-IN')}
                     </p>
@@ -394,7 +395,7 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
                     <span className="text-xs font-bold text-[#111827]">FinGuard Balance</span>
                   </div>
                   <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#111827] bg-white/40 px-2.5 py-0.5 rounded-full">
-                    {hasLiveUserData ? (user?.role || 'Active') : 'Sample Preview'}
+                    {user ? (user.role || 'Active') : 'Sign in to sync'}
                   </span>
                 </div>
 
@@ -408,7 +409,7 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
                   </div>
                 </div>
 
-                {/* Clean Inline Savings Rate Bar (Replaces Cramped Overlapping Mini-Widgets) */}
+                {/* Clean Inline Savings Rate Bar */}
                 <div className="p-3 rounded-2xl bg-white/45 backdrop-blur-sm space-y-1.5">
                   <div className="flex items-center justify-between text-[11px] font-bold text-[#111827]">
                     <span>Monthly Savings Rate</span>
@@ -417,17 +418,17 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
                   <div className="w-full h-2 rounded-full bg-black/10 overflow-hidden">
                     <div
                       className="h-full rounded-full bg-[#111827]"
-                      style={{ width: `${Math.min(Math.max(savingsRate, 4), 100)}%` }}
+                      style={{ width: `${Math.min(Math.max(savingsRate, 0), 100)}%` }}
                     />
                   </div>
                 </div>
 
                 <div className="flex items-center justify-between pt-1">
                   <span className="font-mono text-xs font-bold tracking-widest text-[#111827]">
-                    •••• &nbsp; •••• &nbsp; •••• &nbsp; {user?.id ? String(user.id).padStart(4, '0') : '2026'}
+                    •••• &nbsp; •••• &nbsp; •••• &nbsp; {user?.id ? String(user.id).padStart(4, '0') : '0000'}
                   </span>
                   <span className="text-[10px] font-mono font-bold bg-[#111827] text-white px-2.5 py-0.5 rounded-full uppercase">
-                    {user?.full_name ? user.full_name.split(' ')[0] : 'Sample Account'}
+                    {user?.full_name ? user.full_name.split(' ')[0] : 'Guest'}
                   </span>
                 </div>
               </div>
@@ -448,7 +449,6 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
                   <div>
                     <p className="text-[11px] font-semibold text-[#6B7280]">
                       {flaggedRiskTotal > 0 ? 'Flagged for Review' : 'Fraud Monitor'}
-                      {!hasLiveUserData && <span className="text-emerald-700"> (Sample)</span>}
                     </p>
                     <p className={`text-base font-black font-mono ${flaggedRiskTotal > 0 ? 'text-rose-600' : 'text-[#111827]'}`}>
                       ₹{flaggedRiskTotal.toLocaleString('en-IN')}
