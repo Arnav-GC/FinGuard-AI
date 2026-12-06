@@ -368,7 +368,7 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
                   <div>
                     <p className="text-[11px] font-semibold text-[#6B7280]">Monthly Inflow</p>
                     <p className="text-base font-black text-[#111827] font-mono">
-                      {user ? `₹${totalIncome.toLocaleString('en-IN')}` : 'Log in to Show'}
+                      {user ? `₹${totalIncome.toLocaleString('en-IN')}` : 'Sign in to sync'}
                     </p>
                   </div>
                 </div>
@@ -380,7 +380,7 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
                   }}
                   className="px-3.5 py-1.5 rounded-xl bg-[#111827] hover:bg-black text-white text-xs font-bold shadow-sm whitespace-nowrap"
                 >
-                  {user ? 'Add income' : 'Log in'}
+                  {user ? 'Add income' : 'Sign in'}
                 </button>
               </div>
 
@@ -401,12 +401,12 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
 
                 <div>
                   <h3 className="text-2xl sm:text-3xl font-black font-mono tracking-tight text-[#111827]">
-                    {user ? `₹${netSavings.toLocaleString('en-IN')}` : 'Log in to Show'}
+                    {user ? `₹${netSavings.toLocaleString('en-IN')}` : 'Sign in to sync'}
                   </h3>
                   <div className="flex items-center justify-between mt-1 text-xs font-semibold text-[#1F2937]/85">
                     <span>Net Available Savings</span>
                     <span className="font-mono">
-                      {user ? `Outflow: ₹${totalExpense.toLocaleString('en-IN')}` : 'Outflow: Log in to Show'}
+                      {user ? `Outflow: ₹${totalExpense.toLocaleString('en-IN')}` : 'Outflow: Sign in to sync'}
                     </span>
                   </div>
                 </div>
@@ -415,7 +415,7 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
                 <div className="p-3 rounded-2xl bg-white/45 backdrop-blur-sm space-y-1.5">
                   <div className="flex items-center justify-between text-[11px] font-bold text-[#111827]">
                     <span>Monthly Savings Rate</span>
-                    <span className="font-mono">{user ? `${savingsRate}% saved` : 'Log in to Show'}</span>
+                    <span className="font-mono">{user ? `${savingsRate}% saved` : 'Sign in to sync'}</span>
                   </div>
                   <div className="w-full h-2 rounded-full bg-black/10 overflow-hidden">
                     <div
@@ -453,7 +453,7 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
                       {flaggedRiskTotal > 0 ? 'Flagged for Review' : 'Fraud Monitor'}
                     </p>
                     <p className={`text-base font-black font-mono ${flaggedRiskTotal > 0 ? 'text-rose-600' : 'text-[#111827]'}`}>
-                      {user ? `₹${flaggedRiskTotal.toLocaleString('en-IN')}` : 'Log in to Show'}
+                      {user ? `₹${flaggedRiskTotal.toLocaleString('en-IN')}` : 'Sign in to sync'}
                     </p>
                   </div>
                 </div>
@@ -465,7 +465,7 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
                   }}
                   className="px-3.5 py-1.5 rounded-xl bg-[#111827] hover:bg-black text-white text-xs font-bold shadow-sm whitespace-nowrap"
                 >
-                  {user ? (flaggedRiskTotal > 0 ? 'Review alerts' : 'Scan transaction') : 'Log in'}
+                  {user ? (flaggedRiskTotal > 0 ? 'Review alerts' : 'Scan transaction') : 'Sign in'}
                 </button>
               </div>
             </div>
