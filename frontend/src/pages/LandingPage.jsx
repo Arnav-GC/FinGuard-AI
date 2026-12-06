@@ -246,10 +246,10 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
                 Sign In
               </button>
               <button
-                onClick={handleTryDemo}
+                onClick={() => navigateTo('signup')}
                 className="px-5 py-2.5 rounded-xl bg-[#111827] hover:bg-black text-white text-xs font-bold transition-all shadow-sm whitespace-nowrap"
               >
-                Try Demo
+                Get Started
               </button>
             </>
           )}
@@ -277,21 +277,21 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
               </p>
             </div>
 
-            {/* Single Primary CTA */}
+            {/* Primary CTA + Single Demo Option */}
             <div className="flex flex-wrap items-center gap-3">
               <button
-                onClick={user ? () => navigateTo('dashboard') : handleTryDemo}
+                onClick={user ? () => navigateTo('dashboard') : () => navigateTo('signup')}
                 className="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition-all flex items-center space-x-2"
               >
-                <span>{user ? 'Go to Dashboard' : 'Try with demo data'}</span>
+                <span>{user ? 'Go to Dashboard' : 'Get Started Free'}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
               {!user && (
                 <button
-                  onClick={() => navigateTo('login')}
+                  onClick={handleTryDemo}
                   className="px-5 py-3 rounded-xl bg-white hover:bg-[#F4EFE6] border border-[#EAE3D2] text-[#111827] text-sm font-semibold transition-all"
                 >
-                  Create free account
+                  Try Live Demo
                 </button>
               )}
             </div>
@@ -518,7 +518,7 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
           <p>© 2026 FinGuard — Personal &amp; Financial Protection Suite · Powered by deterministic engines &amp; Google Gemini.</p>
           <div className="flex items-center space-x-6">
             <button onClick={onOpenAbout} className="hover:text-[#111827]">Architecture</button>
-            <button onClick={handleTryDemo} className="hover:text-[#111827]">Try Demo</button>
+            <button onClick={() => navigateTo('login')} className="hover:text-[#111827]">Sign In</button>
             <button onClick={() => setShowPrivacyModal(true)} className="hover:text-[#111827]">Privacy Policy</button>
           </div>
         </div>

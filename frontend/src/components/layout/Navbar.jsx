@@ -154,19 +154,12 @@ export default function Navbar({ activePage, setActivePage, onStartGuidedTour })
           )}
         </div>
 
-        {/* User Profile / Switch Role & Sign Out */}
-        <div className="flex items-center space-x-2 pl-2 border-l border-[#EAE3D2] shrink-0">
+        {/* User Profile & Sign Out */}
+        <div className="flex items-center space-x-2.5 pl-2 border-l border-[#EAE3D2] shrink-0">
           <div className="hidden lg:block text-right">
             <p className="text-xs font-bold text-[#111827] whitespace-nowrap">{user?.full_name || 'Guest'}</p>
-            <p className="text-[10px] text-emerald-700 font-semibold capitalize">{user?.role || 'Applicant'}</p>
+            <p className="text-[10px] text-emerald-700 font-semibold capitalize">{user?.role || 'Member'}</p>
           </div>
-          <button
-            onClick={() => loginAsDemo(user?.role === 'reviewer' ? 'user' : 'reviewer')}
-            className="px-2.5 py-1.5 rounded-lg bg-[#F4EFE6] border border-[#EAE3D2] text-[11px] font-semibold text-[#111827] hover:bg-[#EAE3D2] whitespace-nowrap shrink-0"
-            title="Toggle between Applicant and Chief Underwriter reviewer view"
-          >
-            {user?.role === 'reviewer' ? 'Applicant View' : 'Reviewer View'}
-          </button>
           <button
             onClick={() => {
               logout();

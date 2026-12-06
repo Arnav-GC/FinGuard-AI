@@ -35,9 +35,10 @@ function AppContent({ activePage, setActivePage }) {
     );
   }
 
-  if (activePage === 'login') {
+  if (activePage === 'login' || activePage === 'signup') {
     return (
       <LoginPage
+        initialMode={activePage === 'signup' ? 'register' : 'login'}
         onLoginSuccess={() => setActivePage('dashboard')}
         onBackToLanding={() => setActivePage('landing')}
       />
@@ -105,7 +106,7 @@ function AppContent({ activePage, setActivePage }) {
 }
 
 const VALID_PAGES = new Set([
-  'landing', 'login', 'dashboard', 'finpilot', 'fraudshield',
+  'landing', 'login', 'signup', 'dashboard', 'finpilot', 'fraudshield',
   'loanlens', 'claimmate', 'agents', 'about',
 ]);
 

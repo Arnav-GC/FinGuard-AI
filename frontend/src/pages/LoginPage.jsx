@@ -1,15 +1,19 @@
-import React, { useState } from 'react';
-import { ShieldAlert, Lock, Mail, User, Sparkles } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { ShieldAlert, Lock, Mail, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { sound } from '../utils/audioFeedback';
 
-export default function LoginPage({ onLoginSuccess, onBackToLanding }) {
-  const { login, register, loginAsDemo } = useAuth();
-  const [isRegister, setIsRegister] = useState(false);
+export default function LoginPage({ onLoginSuccess, onBackToLanding, initialMode = 'login' }) {
+  const { login, register } = useAuth();
+  const [isRegister, setIsRegister] = useState(initialMode === 'register');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    setIsRegister(initialMode === 'register');
+  }, [initialMode]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -31,21 +35,6 @@ export default function LoginPage({ onLoginSuccess, onBackToLanding }) {
     }
   };
 
-  const handleQuickDemo = async (role = 'user') => {
-    sound.click();
-    setLoading(true);
-    try {
-      await loginAsDemo(role);
-      sound.success();
-      onLoginSuccess();
-    } catch (err) {
-      sound.error();
-      alert('Demo login error: ' + err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   return (
     <div className="min-h-screen bg-[#FAF7F2] flex items-center justify-center p-4 selection:bg-emerald-500/20 selection:text-emerald-800 font-sans">
       <div className="w-full max-w-md cream-card rounded-3xl shadow-warm-lg p-6 sm:p-8 space-y-6">
@@ -54,44 +43,11 @@ export default function LoginPage({ onLoginSuccess, onBackToLanding }) {
             <ShieldAlert className="w-6 h-6" />
           </div>
           <h2 className="text-xl sm:text-2xl font-black text-[#111827]">
-            {isRegister ? 'Join FinGuard AI' : 'Sign in to FinGuard AI'}
+            {isRegister ? 'Create your FinGuard account' : 'Sign in to FinGuard'}
           </h2>
           <p className="text-xs text-[#6B7280]">
-            Unified Agentic AI BFSI Intelligence Platform
+            Personal &amp; Household Financial Protection
           </p>
-        </div>
-
-        <div className="p-3.5 rounded-2xl bg-[#FAF7F2] border border-[#EAE3D2] space-y-2">
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-bold text-emerald-700 flex items-center space-x-1">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>1-Click Role Preview</span>
-            </span>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => handleQuickDemo('user')}
-              disabled={loading}
-              className="p-2.5 rounded-xl bg-white hover:bg-[#F4EFE6] text-[#111827] border border-[#EAE3D2] text-xs font-bold transition-all shadow-sm"
-            >
-              Demo: Applicant
-            </button>
-            <button
-              type="button"
-              onClick={() => handleQuickDemo('reviewer')}
-              disabled={loading}
-              className="p-2.5 rounded-xl bg-white hover:bg-[#F4EFE6] text-[#111827] border border-[#EAE3D2] text-xs font-bold transition-all shadow-sm"
-            >
-              Demo: Underwriter
-            </button>
-          </div>
-        </div>
-
-        <div className="relative flex py-1 items-center">
-          <div className="flex-grow border-t border-[#EAE3D2]"></div>
-          <span className="flex-shrink mx-3 text-[#9CA3AF] text-[10px] uppercase font-mono font-bold">Or Use Credentials</span>
-          <div className="flex-grow border-t border-[#EAE3D2]"></div>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 text-xs">
