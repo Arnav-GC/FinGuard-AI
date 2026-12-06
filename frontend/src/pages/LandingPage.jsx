@@ -349,11 +349,18 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
             )}
           </div>
 
-          {/* Right Column: Clean Portfolio Preview Card Stack (No Overlapping Spinners or Clipped Gauges) */}
-          <div className="lg:col-span-6 relative flex justify-center items-center">
+          {/* Right Column: Portfolio Card Composition with Surrounding Design Accents */}
+          <div className="lg:col-span-6 relative flex justify-center items-center py-6">
+            {/* Ambient Dual Radial Glowing Mesh */}
             <div className="absolute -inset-4 pointer-events-none flex items-center justify-center">
-              <div className="w-72 h-72 rounded-full bg-gradient-to-tr from-amber-400/20 via-orange-300/15 to-emerald-400/20 blur-3xl" />
+              <div className="w-72 h-72 rounded-full bg-gradient-to-tr from-amber-400/30 via-orange-400/25 to-rose-400/20 blur-3xl" />
+              <div className="w-64 h-64 rounded-full bg-emerald-400/25 blur-3xl -translate-y-10 translate-x-14" />
             </div>
+
+            {/* Decorative Geometric Floating Accents (safely inset so never clipped) */}
+            <div className="hidden sm:block absolute top-1 left-4 w-8 h-8 rounded-full border-4 border-emerald-500 border-t-transparent -rotate-45 pointer-events-none" />
+            <div className="hidden sm:block absolute top-3 right-6 w-10 h-10 rounded-full border-4 border-amber-400 border-b-transparent rotate-45 pointer-events-none" />
+            <div className="hidden sm:block absolute bottom-2 left-8 w-6 h-6 rounded-full border-[3px] border-emerald-400/70 border-l-transparent rotate-12 pointer-events-none" />
 
             <div className="relative w-full max-w-[440px] space-y-4 z-10">
               {/* Top Card: Monthly Inflow */}
@@ -389,6 +396,14 @@ export default function LandingPage({ onEnterDemo, onOpenAbout, setActivePage })
                 onClick={() => navigateTo(user ? 'finpilot' : 'login')}
                 className="p-6 rounded-[28px] credit-card-gradient text-[#111827] shadow-credit-card space-y-5 relative overflow-hidden transition-transform hover:scale-[1.01] cursor-pointer"
               >
+                {/* Watermark Waves */}
+                <div className="absolute right-6 top-14 opacity-20 text-[#111827] pointer-events-none">
+                  <svg width="64" height="32" viewBox="0 0 64 32" fill="none">
+                    <path d="M0 10 Q16 0 32 10 T64 10" stroke="currentColor" strokeWidth="2" fill="none" />
+                    <path d="M0 20 Q16 10 32 20 T64 20" stroke="currentColor" strokeWidth="2" fill="none" />
+                    <path d="M0 30 Q16 20 32 30 T64 30" stroke="currentColor" strokeWidth="2" fill="none" />
+                  </svg>
+                </div>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2">
                     <Sparkles className="w-4 h-4 text-[#111827]" />
