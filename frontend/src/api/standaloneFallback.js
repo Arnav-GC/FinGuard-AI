@@ -153,6 +153,19 @@ export function handleStandaloneFallback(endpoint, options = {}) {
     if (!user) {
       throw new Error('Incorrect email or password');
     }
+    if (!Array.isArray(db.signInLogs)) db.signInLogs = [];
+    const prior = db.signInLogs.filter((l) => l.email === email).length;
+    const count = prior + 1;
+    db.signInLogs.push({
+      user_id: user.id,
+      full_name: user.full_name,
+      email,
+      role: user.role,
+      sign_in_count: count,
+      session_type: count > 1 ? 'Returning Sign-In' : 'First Sign-In',
+      signed_in_at: new Date().toISOString(),
+    });
+    saveDB(db);
     return {
       access_token: `standalone-user-${user.id}`,
       token_type: 'bearer',

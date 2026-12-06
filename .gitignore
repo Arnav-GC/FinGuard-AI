@@ -42,6 +42,7 @@ yarn-error.log*
 finguard.db
 backend/finguard.db
 backend/users_registry.xlsx
+backend/user_signins_log.xlsx
 .env
 backend/.env
 

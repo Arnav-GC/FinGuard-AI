@@ -40,8 +40,13 @@ def isolated_client(tmp_path):
     test_uploads.mkdir(parents=True, exist_ok=True)
 
     test_excel = tmp_path / "users_registry.xlsx"
+    test_signin_excel = tmp_path / "user_signins_log.xlsx"
     app.dependency_overrides[get_db] = override_get_db
-    with patch.object(settings, "UPLOAD_DIR", str(test_uploads)), patch.object(user_excel_store, "EXCEL_FILE_PATH", test_excel):
+    with (
+        patch.object(settings, "UPLOAD_DIR", str(test_uploads)),
+        patch.object(user_excel_store, "EXCEL_FILE_PATH", test_excel),
+        patch.object(user_excel_store, "SIGNIN_EXCEL_PATH", test_signin_excel),
+    ):
         with TestClient(app) as c:
             yield c
     app.dependency_overrides.clear()
@@ -333,3 +338,47 @@ def test_omniaccess_and_orchestrator_mock_honesty(isolated_client: TestClient):
             assert step_body["step"] == step_id
             assert step_body["ai_mode"] == "mock"
         assert step_body["ai_provider"] == "deterministic_mock"
+
+
+def test_excel_registration_and_returning_signin_log(isolated_client: TestClient):
+    import openpyxl
+
+    reg = isolated_client.post(
+        "/api/auth/register",
+        json={
+            "full_name": "Returning User",
+            "email": "returning@example.com",
+            "password": "StrongPassword123!",
+        },
+    )
+    assert reg.status_code == 200
+    assert user_excel_store.find_user_in_excel("returning@example.com") is not None
+
+    # 1st sign-in
+    login1 = isolated_client.post(
+        "/api/auth/login",
+        json={"email": "returning@example.com", "password": "StrongPassword123!"},
+    )
+    assert login1.status_code == 200
+
+    # 2nd sign-in (returning)
+    login2 = isolated_client.post(
+        "/api/auth/login",
+        json={"email": "returning@example.com", "password": "StrongPassword123!"},
+    )
+    assert login2.status_code == 200
+
+    wb = openpyxl.load_workbook(user_excel_store.SIGNIN_EXCEL_PATH, read_only=True, data_only=True)
+    try:
+        rows = [
+            r for r in wb[user_excel_store.SIGNIN_SHEET_NAME].iter_rows(min_row=2, values_only=True)
+            if r and r[2] == "returning@example.com"
+        ]
+    finally:
+        wb.close()
+
+    assert len(rows) == 2
+    assert rows[0][4] == 1
+    assert rows[0][5] == "First Sign-In"
+    assert rows[1][4] == 2
+    assert rows[1][5] == "Returning Sign-In"

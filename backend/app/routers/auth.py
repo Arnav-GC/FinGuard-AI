@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta, timezone
 from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 import bcrypt
@@ -14,7 +14,10 @@ from app.schemas.auth import (
     UserPreferenceUpdate, UserPreferenceResponse
 )
 from app.services.user_excel_store import (
-    find_user_in_excel, append_user_to_excel, verify_login_against_excel
+    find_user_in_excel,
+    append_user_to_excel,
+    verify_login_against_excel,
+    record_user_signin_in_excel,
 )
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
@@ -117,7 +120,7 @@ def register(user_in: UserCreate, db: Session = Depends(get_db)):
 
 
 @router.post("/login", response_model=TokenResponse)
-def login(login_in: UserLogin, db: Session = Depends(get_db)):
+def login(login_in: UserLogin, request: Request, db: Session = Depends(get_db)):
     clean_email = (login_in.email or "").strip().lower()
 
     # 1. Compare credentials against users_registry.xlsx
@@ -143,6 +146,18 @@ def login(login_in: UserLogin, db: Session = Depends(get_db)):
         if not user or not verify_password(login_in.password, user.hashed_password):
             raise HTTPException(status_code=400, detail="Incorrect email or password")
         append_user_to_excel(user.full_name, user.email, user.hashed_password, role=user.role)
+
+    # Record sign-in event to dedicated returning sign-in Excel sheet
+    client_ip = request.client.host if request.client else "unknown"
+    user_agent = request.headers.get("user-agent", "unknown")
+    record_user_signin_in_excel(
+        user_id=user.id,
+        full_name=user.full_name,
+        email=user.email,
+        role=user.role,
+        client_ip=client_ip,
+        user_agent=user_agent,
+    )
 
     token = create_access_token({"sub": str(user.id), "email": user.email, "role": user.role})
     return {"access_token": token, "token_type": "bearer", "user": user}
