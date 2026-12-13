@@ -54,18 +54,19 @@ def create_record(record_in: FinancialRecordCreate, current_user: User = Depends
     db.add(record)
     db.commit()
     db.refresh(record)
-    append_financial_record_to_excel(
-        record_id=record.id,
-        user_id=current_user.id,
-        user_email=current_user.email,
-        record_type=record.record_type,
-        category=record.category,
-        amount=record.amount,
-        description=record.description,
-        payment_method=record.payment_method,
-        is_recurring=record.is_recurring,
-        recorded_at=record.date,
-    )
+    if (current_user.email or "").strip().lower() not in {"demo@finguard.ai", "underwriter@finguard.ai"}:
+        append_financial_record_to_excel(
+            record_id=record.id,
+            user_id=current_user.id,
+            user_email=current_user.email,
+            record_type=record.record_type,
+            category=record.category,
+            amount=record.amount,
+            description=record.description,
+            payment_method=record.payment_method,
+            is_recurring=record.is_recurring,
+            recorded_at=record.date,
+        )
     return record
 
 

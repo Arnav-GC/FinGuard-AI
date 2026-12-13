@@ -90,20 +90,21 @@ def create_and_scan_transaction(
     db.commit()
     db.refresh(tx)
 
-    append_fraud_transaction_to_excel(
-        transaction_id=tx.id,
-        user_id=current_user.id,
-        user_email=current_user.email,
-        account_number=tx.account_number,
-        merchant=tx.merchant,
-        category=tx.category,
-        amount=tx.amount,
-        location=tx.location,
-        status=tx.status,
-        risk_score=tx.risk_score,
-        risk_factors=tx.risk_factors,
-        timestamp=tx.timestamp,
-    )
+    if not tx.is_synthetic and (current_user.email or "").strip().lower() not in {"demo@finguard.ai", "underwriter@finguard.ai"}:
+        append_fraud_transaction_to_excel(
+            transaction_id=tx.id,
+            user_id=current_user.id,
+            user_email=current_user.email,
+            account_number=tx.account_number,
+            merchant=tx.merchant,
+            category=tx.category,
+            amount=tx.amount,
+            location=tx.location,
+            status=tx.status,
+            risk_score=tx.risk_score,
+            risk_factors=tx.risk_factors,
+            timestamp=tx.timestamp,
+        )
 
     if eval_res["status"] in ["flagged", "blocked"]:
         alert = FraudAlert(

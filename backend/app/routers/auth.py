@@ -119,12 +119,15 @@ def register(user_in: UserCreate, db: Session = Depends(get_db)):
     return {"access_token": token, "token_type": "bearer", "user": user}
 
 
+DEMO_EMAILS = {"demo@finguard.ai", "underwriter@finguard.ai"}
+
+
 @router.post("/login", response_model=TokenResponse)
 def login(login_in: UserLogin, request: Request, db: Session = Depends(get_db)):
     clean_email = (login_in.email or "").strip().lower()
 
-    # 1. Compare credentials against users_registry.xlsx
-    excel_record = verify_login_against_excel(clean_email, login_in.password)
+    # 1. Compare credentials against users_registry.xlsx (for real registered users)
+    excel_record = None if clean_email in DEMO_EMAILS else verify_login_against_excel(clean_email, login_in.password)
     if excel_record:
         user = db.query(User).filter(User.email == clean_email).first()
         if not user:
@@ -141,23 +144,25 @@ def login(login_in: UserLogin, request: Request, db: Session = Depends(get_db)):
             db.add(UserPreference(user_id=user.id, theme="light"))
             db.commit()
     else:
-        # 2. Fallback check if account exists in SQLite (e.g. demo accounts) and sync to Excel
+        # 2. Check SQLite (e.g. demo accounts or existing DB users)
         user = db.query(User).filter(User.email == clean_email).first()
         if not user or not verify_password(login_in.password, user.hashed_password):
             raise HTTPException(status_code=400, detail="Incorrect email or password")
-        append_user_to_excel(user.full_name, user.email, user.hashed_password, role=user.role)
+        if clean_email not in DEMO_EMAILS:
+            append_user_to_excel(user.full_name, user.email, user.hashed_password, role=user.role)
 
-    # Record sign-in event to dedicated returning sign-in Excel sheet
-    client_ip = request.client.host if request.client else "unknown"
-    user_agent = request.headers.get("user-agent", "unknown")
-    record_user_signin_in_excel(
-        user_id=user.id,
-        full_name=user.full_name,
-        email=user.email,
-        role=user.role,
-        client_ip=client_ip,
-        user_agent=user_agent,
-    )
+    # Record sign-in event to dedicated Excel sheet (real users only; never demo accounts)
+    if clean_email not in DEMO_EMAILS:
+        client_ip = request.client.host if request.client else "unknown"
+        user_agent = request.headers.get("user-agent", "unknown")
+        record_user_signin_in_excel(
+            user_id=user.id,
+            full_name=user.full_name,
+            email=user.email,
+            role=user.role,
+            client_ip=client_ip,
+            user_agent=user_agent,
+        )
 
     token = create_access_token({"sub": str(user.id), "email": user.email, "role": user.role})
     return {"access_token": token, "token_type": "bearer", "user": user}
