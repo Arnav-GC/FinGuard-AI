@@ -64,6 +64,41 @@ export const api = {
   updateSavingsGoal: (id, goal) => apiRequest(`/finance/goals/${id}`, { method: 'PATCH', body: JSON.stringify(goal) }),
   deleteSavingsGoal: (id) => apiRequest(`/finance/goals/${id}`, { method: 'DELETE' }),
   getFinanceAnalytics: () => apiRequest('/finance/analytics'),
+  downloadExcelReport: async () => {
+    const token = localStorage.getItem('finguard_token');
+    try {
+      const resp = await fetch(`${BASE_URL}/finance/export-excel`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!resp.ok) throw new Error(`Export failed (${resp.status})`);
+      const blob = await resp.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'FinGuard_Financial_Report.xlsx';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch {
+      // Static fallback: export localStorage records as CSV
+      const recs = await api.getFinancialRecords();
+      const rows = [
+        ['ID', 'Type', 'Category', 'Amount', 'Description', 'Date'],
+        ...(recs || []).map((r) => [r.id, r.record_type, r.category, r.amount, `"${(r.description || '').replace(/"/g, '""')}"`, r.date]),
+      ];
+      const csv = rows.map((r) => r.join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'FinGuard_Financial_Report.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    }
+  },
 
   // FraudShield
   getTransactions: (status) => apiRequest(`/fraud/transactions${status ? `?status_filter=${status}` : ''}`),

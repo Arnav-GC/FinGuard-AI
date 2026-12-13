@@ -444,7 +444,7 @@ class CentralOrchestratorAgent(BaseAgent):
 
     def _route_intent(self, prompt: str, module: str) -> Dict[str, Any]:
         # Prioritize explicit prompt intent before falling back to active UI context_module
-        if any(k in prompt for k in ("fraud", "suspicious", "blocked", "anomaly")):
+        if any(k in prompt for k in ("fraud", "suspicious", "blocked", "anomaly", "scam", "unusual", "kya")):
             return {
                 "primary": "fraud",
                 "steps": [{"agent": "fraud", "task": "Inspect transaction records & evaluate anomaly scoring"}],
@@ -462,7 +462,7 @@ class CentralOrchestratorAgent(BaseAgent):
                 "primary": "insurance",
                 "steps": [{"agent": "insurance", "task": "Parse policy schedule & evaluate coverage terms"}],
             }
-        if any(k in prompt for k in ("budget", "expense", "spending", "saving", "finance", "cash flow", "income")):
+        if any(k in prompt for k in ("balance", "budget", "expense", "spending", "saving", "finance", "cash flow", "income", "inflow", "outflow", "money", "net")):
             return {
                 "primary": "financial",
                 "steps": [{"agent": "financial", "task": "Analyze monthly cash flow & generate budget optimization suggestions"}],

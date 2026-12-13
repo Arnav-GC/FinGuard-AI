@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  Wallet, Plus, Trash2, TrendingUp
+  Wallet, Plus, Trash2, TrendingUp, Download
 } from 'lucide-react';
 import { api } from '../api/client';
 import { useAccessibility } from '../context/AccessibilityContext';
@@ -214,13 +214,26 @@ export default function FinPilotPage() {
           </p>
         </div>
 
-        <button
-          onClick={() => setShowAddModal(true)}
-          className="px-4 py-2.5 rounded-xl bg-[#111827] hover:bg-black text-white font-bold text-xs flex items-center space-x-2 shadow-sm transition-all"
-        >
-          <Plus className="w-4 h-4 text-emerald-400" />
-          <span>Add Transaction Record</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            onClick={() => {
+              sound.click();
+              api.downloadExcelReport();
+            }}
+            className="px-4 py-2.5 rounded-xl bg-white hover:bg-[#F4EFE6] text-[#111827] border border-[#EAE3D2] font-bold text-xs flex items-center space-x-2 shadow-sm transition-all"
+            title="Download your financial & transaction report as Excel"
+          >
+            <Download className="w-4 h-4 text-emerald-600" />
+            <span>Download Excel (.xlsx)</span>
+          </button>
+          <button
+            onClick={() => setShowAddModal(true)}
+            className="px-4 py-2.5 rounded-xl bg-[#111827] hover:bg-black text-white font-bold text-xs flex items-center space-x-2 shadow-sm transition-all"
+          >
+            <Plus className="w-4 h-4 text-emerald-300" />
+            <span>Add Transaction Record</span>
+          </button>
+        </div>
       </div>
 
       {/* Top 3 Summary Cards */}

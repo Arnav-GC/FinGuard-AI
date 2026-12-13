@@ -1,11 +1,15 @@
+import io
 from typing import List
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
+import openpyxl
 
 from app.database import get_db
 from app.models.user import User
 from app.models.finance import FinancialRecord, Budget, SavingsGoal
+from app.models.fraud import Transaction
 from app.schemas.finance import (
     FinancialRecordCreate, FinancialRecordResponse,
     BudgetCreate, BudgetResponse, SavingsGoalCreate, SavingsGoalUpdate, SavingsGoalResponse,
@@ -185,3 +189,72 @@ def get_analytics(current_user: User = Depends(get_current_user), db: Session = 
     goal_dicts = [{"title": g.title, "target_amount": g.target_amount, "current_amount": g.current_amount} for g in goals]
 
     return FinanceEngine.calculate_summary(rec_dicts, budget_dicts, goal_dicts)
+
+
+@router.get("/export-excel")
+def export_user_excel_report(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Generates a downloadable multi-sheet Excel (.xlsx) report scoped strictly to the authenticated user."""
+    records = (
+        db.query(FinancialRecord)
+        .filter(FinancialRecord.user_id == current_user.id)
+        .order_by(FinancialRecord.date.desc())
+        .all()
+    )
+    txs = (
+        db.query(Transaction)
+        .filter(Transaction.user_id == current_user.id)
+        .order_by(Transaction.timestamp.desc())
+        .all()
+    )
+
+    rec_dicts = [{"amount": r.amount, "record_type": r.record_type, "category": r.category, "date": r.date} for r in records]
+    summary = FinanceEngine.calculate_summary(rec_dicts, [], [])
+
+    wb = openpyxl.Workbook()
+    ws_sum = wb.active
+    ws_sum.title = "Summary"
+    ws_sum.append(["Account Holder", current_user.full_name])
+    ws_sum.append(["Email", current_user.email])
+    ws_sum.append(["Total Inflow (INR)", summary["total_income"]])
+    ws_sum.append(["Total Outflow (INR)", summary["total_expense"]])
+    ws_sum.append(["Net Savings (INR)", summary["net_savings"]])
+    ws_sum.append(["Savings Rate (%)", summary["savings_rate"]])
+
+    ws_fin = wb.create_sheet(title="FinPilot_Records")
+    ws_fin.append(["Record ID", "Type", "Category", "Amount (INR)", "Description", "Payment Method", "Date (UTC)"])
+    for r in records:
+        ws_fin.append([
+            r.id,
+            r.record_type.upper(),
+            r.category,
+            float(r.amount),
+            r.description or "",
+            r.payment_method or "UPI/Bank Transfer",
+            r.date.isoformat() if r.date else "",
+        ])
+
+    ws_fraud = wb.create_sheet(title="FraudShield_Transactions")
+    ws_fraud.append(["Transaction ID", "Merchant", "Category", "Amount (INR)", "Location", "Status", "Risk Score", "Timestamp (UTC)"])
+    for t in txs:
+        ws_fraud.append([
+            t.id,
+            t.merchant,
+            t.category,
+            float(t.amount),
+            t.location,
+            (t.status or "").upper(),
+            float(t.risk_score or 0.0),
+            t.timestamp.isoformat() if t.timestamp else "",
+        ])
+
+    buf = io.BytesIO()
+    wb.save(buf)
+    wb.close()
+    buf.seek(0)
+
+    filename = f"FinGuard_Report_{current_user.id}.xlsx"
+    return StreamingResponse(
+        buf,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )

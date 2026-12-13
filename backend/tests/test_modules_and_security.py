@@ -389,7 +389,16 @@ def test_excel_registration_and_returning_signin_log(isolated_client: TestClient
 def test_transactions_excel_logging(isolated_client: TestClient):
     import openpyxl
 
-    headers = _login_headers(isolated_client)
+    reg = isolated_client.post(
+        "/api/auth/register",
+        json={
+            "full_name": "Real Ledger User",
+            "email": "realledger@example.com",
+            "password": "StrongPassword123!",
+        },
+    )
+    assert reg.status_code == 200
+    headers = {"Authorization": f"Bearer {reg.json()['access_token']}"}
 
     # 1. Create a FinPilot financial record
     rec_res = isolated_client.post(
@@ -429,3 +438,8 @@ def test_transactions_excel_logging(isolated_client: TestClient):
     assert len(fraud_rows) == 1
     assert fraud_rows[0][4] == "Amazon India"
     assert fraud_rows[0][6] == 4200.0
+
+    # 3. Verify per-user Excel export endpoint
+    export_res = isolated_client.get("/api/finance/export-excel", headers=headers)
+    assert export_res.status_code == 200
+    assert "spreadsheetml.sheet" in export_res.headers.get("content-type", "")

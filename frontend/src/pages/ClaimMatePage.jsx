@@ -188,9 +188,11 @@ export default function ClaimMatePage() {
 
           <button
             onClick={handleOpenClaimModal}
-            className="px-4 py-2.5 rounded-xl bg-[#111827] hover:bg-black text-white font-bold text-xs flex items-center space-x-2 shadow-sm transition-all"
+            disabled={policies.length === 0}
+            title={policies.length === 0 ? 'Add an insurance policy first' : 'Submit a new reimbursement claim'}
+            className="px-4 py-2.5 rounded-xl bg-[#111827] hover:bg-black text-white font-bold text-xs flex items-center space-x-2 shadow-sm transition-all disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            <Plus className="w-4 h-4 text-emerald-400" />
+            <Plus className="w-4 h-4 text-emerald-300" />
             <span>Submit Reimbursement Claim</span>
           </button>
         </div>

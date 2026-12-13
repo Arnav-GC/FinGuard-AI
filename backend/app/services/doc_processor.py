@@ -106,6 +106,25 @@ class DocumentProcessor:
         if pan_match:
             result["pan"] = pan_match.group(1)
 
+        emp_name_patterns = [
+            r"(?:Employee\s*Name|Name\s*of\s*Employee|Name)\s*[:\-]\s*([A-Za-z][A-Za-z\s\.]{2,40})",
+        ]
+        for pat in emp_name_patterns:
+            m = re.search(pat, text, re.IGNORECASE)
+            if m:
+                result["employee_name"] = m.group(1).strip().splitlines()[0].strip()
+                break
+
+        month_patterns = [
+            r"(?:Pay\s*Period|Month\s*(?:/|&)?\s*Year|Salary\s*Month|For\s*the\s*month\s*of)\s*[:\-]?\s*([A-Za-z]{3,9}[\s\-\,]*20[0-9]{2})",
+            r"\b((?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s*[\-\,]?\s*20[0-9]{2})\b",
+        ]
+        for pat in month_patterns:
+            m = re.search(pat, text, re.IGNORECASE)
+            if m:
+                result["month_year"] = m.group(1).strip()
+                break
+
         net_patterns = [
             r"(?:Net\s*Take\s*Home\s*Pay|Net\s*Pay|Net\s*Salary|Take\s*Home|Amount\s*Payable)[\s\:\₹\.\,\-a-zA-Z]*([0-9\,]+(?:\.[0-9]{2})?)",
             r"(?:Net\s*Amount)[\s\:\₹\.\,\-a-zA-Z]*([0-9\,]+(?:\.[0-9]{2})?)",
@@ -155,6 +174,25 @@ class DocumentProcessor:
         pan_match = re.search(r"\b([A-Z]{5}[0-9]{4}[A-Z]{1})\b", text)
         if pan_match:
             result["pan"] = pan_match.group(1)
+
+        emp_name_patterns = [
+            r"(?:Employee\s*Name|Name\s*of\s*Employee|Name)\s*[:\-]\s*([A-Za-z][A-Za-z\s\.]{2,40})",
+        ]
+        for pat in emp_name_patterns:
+            m = re.search(pat, text, re.IGNORECASE)
+            if m:
+                result["employee_name"] = m.group(1).strip().splitlines()[0].strip()
+                break
+
+        month_patterns = [
+            r"(?:Pay\s*Period|Month\s*(?:/|&)?\s*Year|Salary\s*Month|For\s*the\s*month\s*of)\s*[:\-]?\s*([A-Za-z]{3,9}[\s\-\,]*20[0-9]{2})",
+            r"\b((?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s*[\-\,]?\s*20[0-9]{2})\b",
+        ]
+        for pat in month_patterns:
+            m = re.search(pat, text, re.IGNORECASE)
+            if m:
+                result["month_year"] = m.group(1).strip()
+                break
 
         ay_match = re.search(r"(?:Assessment\s*Year|A\.Y\.)[\s\:\-]*([0-9]{4}\-[0-9]{2,4})", text, re.IGNORECASE)
         if ay_match:

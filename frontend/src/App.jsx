@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { AuthProvider } from './context/AuthContext';
 import { AccessibilityProvider } from './context/AccessibilityContext';
 
@@ -9,14 +9,14 @@ import GuidedDemoModal from './components/layout/GuidedDemoModal';
 import ShortcutsModal from './components/common/ShortcutsModal';
 
 import LandingPage from './pages/LandingPage';
-import LoginPage from './pages/LoginPage';
-import DashboardPage from './pages/DashboardPage';
-import FinPilotPage from './pages/FinPilotPage';
-import FraudShieldPage from './pages/FraudShieldPage';
-import LoanLensPage from './pages/LoanLensPage';
-import ClaimMatePage from './pages/ClaimMatePage';
-import AgentHubPage from './pages/AgentHubPage';
-import AboutPage from './pages/AboutPage';
+const LoginPage = lazy(() => import('./pages/LoginPage'));
+const DashboardPage = lazy(() => import('./pages/DashboardPage'));
+const FinPilotPage = lazy(() => import('./pages/FinPilotPage'));
+const FraudShieldPage = lazy(() => import('./pages/FraudShieldPage'));
+const LoanLensPage = lazy(() => import('./pages/LoanLensPage'));
+const ClaimMatePage = lazy(() => import('./pages/ClaimMatePage'));
+const AgentHubPage = lazy(() => import('./pages/AgentHubPage'));
+const AboutPage = lazy(() => import('./pages/AboutPage'));
 
 import { Bot } from 'lucide-react';
 import { sound } from './utils/audioFeedback';
@@ -37,11 +37,13 @@ function AppContent({ activePage, setActivePage }) {
 
   if (activePage === 'login' || activePage === 'signup') {
     return (
-      <LoginPage
-        initialMode={activePage === 'signup' ? 'register' : 'login'}
-        onLoginSuccess={() => setActivePage('dashboard')}
-        onBackToLanding={() => setActivePage('landing')}
-      />
+      <Suspense fallback={<div className="min-h-screen bg-[#FAF7F2] flex items-center justify-center text-xs font-semibold text-[#6B7280]">Loading...</div>}>
+        <LoginPage
+          initialMode={activePage === 'signup' ? 'register' : 'login'}
+          onLoginSuccess={() => setActivePage('dashboard')}
+          onBackToLanding={() => setActivePage('landing')}
+        />
+      </Suspense>
     );
   }
 
@@ -57,19 +59,21 @@ function AppContent({ activePage, setActivePage }) {
         <Sidebar activePage={activePage} setActivePage={setActivePage} />
 
         <main className="flex-1 overflow-y-auto max-h-[calc(100vh-4rem)] bg-[#FAF7F2] pb-24">
-          {activePage === 'dashboard' && (
-            <DashboardPage
-              setActivePage={setActivePage}
-              onOpenAssistant={() => setIsAssistantOpen(true)}
-              onStartGuidedTour={() => setIsGuidedTourOpen(true)}
-            />
-          )}
-          {activePage === 'finpilot' && <FinPilotPage />}
-          {activePage === 'fraudshield' && <FraudShieldPage />}
-          {activePage === 'loanlens' && <LoanLensPage />}
-          {activePage === 'claimmate' && <ClaimMatePage />}
-          {activePage === 'agents' && <AgentHubPage />}
-          {activePage === 'about' && <AboutPage />}
+          <Suspense fallback={<div className="p-8 text-xs font-semibold text-[#6B7280]">Loading module...</div>}>
+            {activePage === 'dashboard' && (
+              <DashboardPage
+                setActivePage={setActivePage}
+                onOpenAssistant={() => setIsAssistantOpen(true)}
+                onStartGuidedTour={() => setIsGuidedTourOpen(true)}
+              />
+            )}
+            {activePage === 'finpilot' && <FinPilotPage />}
+            {activePage === 'fraudshield' && <FraudShieldPage />}
+            {activePage === 'loanlens' && <LoanLensPage />}
+            {activePage === 'claimmate' && <ClaimMatePage />}
+            {activePage === 'agents' && <AgentHubPage />}
+            {activePage === 'about' && <AboutPage />}
+          </Suspense>
         </main>
       </div>
 
